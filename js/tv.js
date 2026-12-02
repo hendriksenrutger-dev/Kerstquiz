@@ -441,7 +441,7 @@ function renderWelcome() {
   mount(stage('screen-hero welcome',
     heroLayout(),
     h('button', { class: 'welcome-tap', 'aria-label': 'Verder naar de kamercode', onclick: go },
-      h('div', { class: 'welcome-brand' }, brandTitle('brand-welcome'), ornament()))));
+      h('div', { class: 'welcome-brand' }, h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, 'B&S'), brandTitle('brand-welcome'), ornament()))));
   // Alleen de naam in beeld: geen menu, geen knoppen. Na de tik verschijnt het menu weer (wachtruimte).
 }
 

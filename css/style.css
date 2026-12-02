@@ -1098,6 +1098,12 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 .welcome-brand { display: flex; flex-direction: column; align-items: center; gap: 2cqh; animation: welcome-in 1.6s ease both; }
 .brand-welcome { align-items: center; text-align: center; }
 .brand-welcome .brand-script { font-size: max(110px, 16cqw); }
+/* "B&S" boven de naam: zelfde sierlijke letter, in goud */
+.welcome-bs {
+  font-family: 'Great Vibes', 'Snell Roundhand', 'Brush Script MT', cursive; font-weight: 400;
+  font-size: max(56px, 7cqw); line-height: 1; color: var(--gold);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .5); margin-bottom: -3cqh;
+}
 .welcome-brand .ornament { width: min(520px, 40cqw); }
 .welcome-hint {
   position: absolute; bottom: 5cqh; left: 0; right: 0; text-align: center;
