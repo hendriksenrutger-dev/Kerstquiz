@@ -1102,7 +1102,9 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 .welcome-bs {
   font-family: 'Great Vibes', 'Snell Roundhand', 'Brush Script MT', cursive; font-weight: 400;
   font-size: max(56px, 7cqw); line-height: 1; color: var(--gold);
-  text-shadow: 0 2px 18px rgba(0, 0, 0, .5); margin-bottom: -3cqh;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .5); margin-bottom: 0;
+  -webkit-text-stroke: .035em currentColor;  /* vetter: de sierletter heeft geen vette variant */
+  paint-order: stroke fill;
 }
 .welcome-brand .ornament { width: min(520px, 40cqw); }
 .welcome-hint {
