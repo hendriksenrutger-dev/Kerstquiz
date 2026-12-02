@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=89';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=89';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=89';
+} from './common.js?v=90';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=90';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=90';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=89';
+} from './scoring.js?v=90';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -441,7 +441,7 @@ function renderWelcome() {
   mount(stage('screen-hero welcome',
     heroLayout(),
     h('button', { class: 'welcome-tap', 'aria-label': 'Verder naar de kamercode', onclick: go },
-      h('div', { class: 'welcome-brand' }, brandTitle('brand-welcome'), ornament()))));
+      h('div', { class: 'welcome-brand' }, h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, 'B&S'), brandTitle('brand-welcome'), ornament()))));
   // Alleen de naam in beeld: geen menu, geen knoppen. Na de tik verschijnt het menu weer (wachtruimte).
 }
 
@@ -633,7 +633,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=89';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=90';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -805,7 +805,6 @@ function renderQuestion() {
   const view = h('div', { class: `question ${photo || vpath ? 'has-photo' : ''}` },
     h('header', { class: 'q-head' },
       h('div', { class: 'q-meta' },
-        q.category && h('span', { class: 'label' }, q.category),
         h('span', { class: 'muted q-count' }, `Vraag ${i + 1} van ${state.questions.length}`),
         q.fastest_count && q.kind !== 'schatting' && h('span', { class: 'fast-badge' }, `⚡ Alleen de ${q.fastest_count} snelsten krijgen een punt`),
       ),
@@ -839,6 +838,7 @@ function renderQuestion() {
   );
 
   mount(stage('screen-plain', bgLayer(i, Boolean(photo)), view));
+  fitQuestion();
   updateTimer();
 
   const startedAt = state.game.question_started_at;
@@ -864,7 +864,6 @@ function renderScareQuestion(q, i) {
   const view = h('div', { class: `question scare-q ${photo ? 'has-photo' : ''}` },
     h('header', { class: 'q-head' },
       h('div', { class: 'q-meta' },
-        q.category && h('span', { class: 'label' }, q.category),
         h('span', { class: 'muted q-count' }, `Vraag ${i + 1} van ${state.questions.length}`),
       ),
     ),
@@ -1262,7 +1261,6 @@ async function renderReveal() {
   const view = h('div', { class: `question reveal reveal-${q.kind} ${photo || vpath ? 'has-photo' : q.kind === 'open' ? 'reveal-center' : ''} ${photoOnly ? 'photo-only' : ''}` },
     h('header', { class: 'q-head' },
       h('div', { class: 'q-meta' },
-        q.category && h('span', { class: 'label' }, q.category),
         h('span', { class: 'muted q-count' }, `Antwoord ${i + 1} van ${state.questions.length}`),
       ),
       h('div', { class: 'q-status' },
@@ -1288,7 +1286,29 @@ async function renderReveal() {
     ),
   );
   mount(stage('screen-plain', bgLayer(i, Boolean(photo)), view));
+  fitQuestion();
 }
+
+/**
+ * Vraag en antwoorden kleiner maken als ze niet in het vak passen (lange vraag met
+ * vier lange antwoorden naast een foto); anders valt de tekst boven en onder weg.
+ */
+function fitQuestion() {
+  const run = () => {
+    const main = document.querySelector('.stage .q-main');
+    if (!main) return;
+    const els = [...main.querySelectorAll('.q-text, .option')];
+    els.forEach((el) => { el.style.fontSize = ''; });
+    const base = els.map((el) => parseFloat(getComputedStyle(el).fontSize));
+    for (let scale = 0.95; main.scrollHeight > main.clientHeight + 1 && scale >= 0.5; scale -= 0.05) {
+      els.forEach((el, k) => { el.style.fontSize = `${base[k] * scale}px`; });
+    }
+  };
+  run();
+  requestAnimationFrame(run);
+  document.fonts?.ready.then(run);
+}
+window.addEventListener('resize', () => fitQuestion());
 
 function revealChoice(q, correct) {
   return h('div', { class: 'options' }, (q.options || []).map((text, k) => {
