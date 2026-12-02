@@ -476,7 +476,7 @@ function renderWelcome() {
   mount(stage('screen-hero welcome',
     heroLayout(),
     snowLayer(),
-    ghostLayer(),
+    sleighLayer(),
     h('button', { class: 'welcome-tap', 'aria-label': 'Verder naar de kamercode', onclick: go },
       h('div', { class: 'welcome-brand' }, h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, 'B&S'), brandTitle('brand-welcome'), ornament()))));
   // Alleen de naam in beeld: geen menu, geen knoppen. Na de tik verschijnt het menu weer (wachtruimte).
@@ -521,20 +521,20 @@ function snowLayer() {
 }
 
 /**
- * Af en toe vliegt er een spookje met een kerstmuts voorbij (achter de naam).
+ * Af en toe vliegt de kerstman met zijn slee en rendieren door de lucht (achter de naam).
  * Eerste na ± 8 s, daarna elke 20–40 s; stopt vanzelf zodra het scherm weg is.
  */
-function ghostLayer() {
-  const box = h('div', { class: 'ghost-layer', 'aria-hidden': 'true' });
+function sleighLayer() {
+  const box = h('div', { class: 'sleigh-layer', 'aria-hidden': 'true' });
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return box;
   let shown = false;
   const fly = () => {
     if (!box.isConnected) { if (shown) return; setTimeout(fly, 500); return; }
     if (!shown) { shown = true; setTimeout(fly, 8000); return; }
     const g = document.createElement('div');
-    g.className = `ghost-fly ${Math.random() < 0.5 ? 'from-right' : ''}`;
-    g.style.top = `${8 + Math.random() * 45}%`;
-    g.innerHTML = GHOST_SVG;
+    g.className = `sleigh-fly ${Math.random() < 0.5 ? 'from-right' : ''}`;
+    g.style.top = `${5 + Math.random() * 25}%`;
+    g.innerHTML = SLEIGH_SVG;
     g.addEventListener('animationend', (e) => { if (e.target === g) g.remove(); });
     box.append(g);
     setTimeout(fly, 20000 + Math.random() * 20000);
@@ -543,14 +543,33 @@ function ghostLayer() {
   return box;
 }
 
-const GHOST_SVG = `<svg viewBox="0 0 100 130" xmlns="http://www.w3.org/2000/svg">
-  <path d="M50 22C27 22 13 41 13 64v58l12-9 12 12 13-12 13 12 12-12 12 9V64c0-23-14-42-37-42z" fill="#fff" fill-opacity=".9"/>
-  <ellipse cx="38" cy="62" rx="5" ry="7" fill="#1b2a24"/>
-  <ellipse cx="62" cy="62" rx="5" ry="7" fill="#1b2a24"/>
-  <ellipse cx="50" cy="82" rx="6" ry="8" fill="#1b2a24"/>
-  <path d="M22 34C30 10 58 0 80 14c-6 2-10 8-12 14z" fill="#c8102e"/>
-  <rect x="18" y="28" width="56" height="11" rx="5.5" fill="#fff"/>
-  <circle cx="82" cy="13" r="7" fill="#fff"/>
+/** Silhouet: twee rendieren voorop (rechts), de slee met de kerstman en zijn zak erachter. */
+const SLEIGH_SVG = `<svg viewBox="0 0 320 100" xmlns="http://www.w3.org/2000/svg" fill="#f6ead2" stroke="#f6ead2" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="rendier">
+      <ellipse cx="0" cy="0" rx="19" ry="7.5" stroke="none"/>
+      <path d="M13-3 L22-15 L27-14 L19 0z" stroke="none"/>
+      <ellipse cx="27" cy="-17" rx="6.5" ry="4" transform="rotate(-15 27 -17)" stroke="none"/>
+      <path d="M24-20 L21-31 M22-27 L16-30 M27-21 L28-32 M28-28 L33-31" fill="none" stroke-width="2"/>
+      <path d="M11 4 L22 13 M7 5 L17 15 M-11 4 L-24 10 M-15 3 L-28 6" fill="none" stroke-width="3"/>
+      <path d="M-18-3 L-23-7" fill="none" stroke-width="3"/>
+    </g>
+  </defs>
+  <use href="#rendier" x="285" y="36"/>
+  <use href="#rendier" x="222" y="44"/>
+  <path d="M306 24 L245 40 L188 58 M243 32 L188 58" fill="none" stroke-width="1.6"/>
+  <path d="M96 52 C94 70 104 76 124 76 L180 76 C190 76 194 66 186 58 L150 60 L132 46 L104 44z" stroke="none"/>
+  <path d="M84 84 L182 84 C196 84 200 74 194 70" fill="none" stroke-width="3.5"/>
+  <path d="M118 76 L114 84 M170 76 L172 84" fill="none" stroke-width="3"/>
+  <path d="M120 46 C118 30 128 24 138 26 C146 28 150 36 148 48z" stroke="none"/>
+  <circle cx="140" cy="20" r="7" stroke="none"/>
+  <path d="M134 16 L146 14 L136 2 L131 6z" stroke="none"/>
+  <circle cx="130" cy="6" r="3" stroke="none"/>
+  <path d="M146 30 L172 38" fill="none" stroke-width="3.5"/>
+  <path d="M100 46 C92 26 108 18 120 30 L118 46z" stroke="none"/>
+  <g fill="#fff" stroke="none" opacity=".8">
+    <circle cx="70" cy="62" r="2"/><circle cx="50" cy="56" r="1.5"/><circle cx="32" cy="64" r="1.2"/><circle cx="14" cy="58" r="1"/>
+  </g>
 </svg>`;
 
 function renderLobby() {
