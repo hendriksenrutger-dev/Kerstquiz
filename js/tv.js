@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=88';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=88';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=88';
+} from './common.js?v=89';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=89';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=89';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=88';
+} from './scoring.js?v=89';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -30,11 +30,13 @@ const state = {
 
 let requestedGameId = null;
 let previewId = null;
+let previewMode = 'vraag';  // terug uit beheer: 'antwoord' als je bij het antwoord was
 
 export async function startTv(params) {
   document.body.className = 'tv';
   requestedGameId = params?.get('spel') || null;
   previewId = params?.get('voorbeeld') || null;
+  previewMode = params?.get('modus') === 'antwoord' ? 'antwoord' : 'vraag';
   keepScreenOn();
   // Meteen iets laten zien, en een uitweg als het laden blijft hangen.
   loadingScreen(previewId ? 'Voorbeeld laden…' : 'Laden…');
@@ -631,7 +633,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=88';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=89';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -824,6 +826,7 @@ function renderQuestion() {
     ),
     h('footer', { class: 'q-foot' },
       h('button', { class: 'btn btn-ghost', onclick: previous }, '◀ Vorige'),
+      proefEdit(),
       q.rate_tree && h('p', { class: 'rate-hint' }, '★ Geef deze boom ook een cijfer op je telefoon'),
       intro && h('button', {
         class: 'btn btn-ghost intro-again', onclick: () => playMedia(q.media_url, { seconds: q.media_seconds, start: q.media_start || 0 }),
@@ -871,6 +874,7 @@ function renderScareQuestion(q, i) {
     ),
     h('footer', { class: 'q-foot' },
       h('button', { class: 'btn btn-ghost', onclick: previous }, '◀ Vorige'),
+      proefEdit(),
       h('button', { class: 'btn btn-gold btn-lg btn-arrow', id: 'next-btn', onclick: next, 'aria-label': 'Volgende vraag', title: 'Volgende vraag' }, '▶'),
     ),
   );
@@ -1085,6 +1089,7 @@ function renderSchifting() {
     ),
     h('footer', { class: 'q-foot' },
       h('button', { class: 'btn btn-ghost', onclick: previous }, '◀ Vorige'),
+      proefEdit(),
       h('button', { class: 'btn btn-gold btn-lg', id: 'next-btn', onclick: () => { state.schiftingResult = true; renderSchifting(); } }, 'Toon uitslag ▶'),
     ),
   );
@@ -1274,6 +1279,7 @@ async function renderReveal() {
     ),
     h('footer', { class: 'q-foot' },
       h('button', { class: 'btn btn-ghost', onclick: previous }, '◀ Vorige'),
+      proefEdit(),
       mediaLink && !r.key?.answer_media_hidden && mediaSlot(mediaLink, 'tonen', 'media-foot'),
       clipFor('answers', q) && h('button', {
         class: 'btn btn-ghost intro-again', onclick: () => playClip(q.audio_path, false),
@@ -1437,8 +1443,10 @@ function updateTimer() {
   }
   const total = g.status === 'schifting' ? (g.tiebreak_names || []).length : state.players.length;
   const everyone = total > 0 && state.answered >= total;
+  // Proefmodus (testspelers): altijd meteen door kunnen naar het volgende scherm
+  const proef = testPlayers(g.id).length > 0;
   const btn = document.getElementById('next-btn');
-  if (btn) btn.disabled = state.busy || !(left <= 0 || everyone);
+  if (btn) btn.disabled = state.busy || !(left <= 0 || everyone || proef);
 }
 
 // ---------------------------------------------------------------- opmaak
@@ -1518,6 +1526,7 @@ const preview = { list: [], index: 0, mode: 'vraag', phone: false, keys: new Map
 async function startPreview(id) {
   preview.list = [...state.questions, ...state.tiebreaks];
   preview.index = Math.max(0, preview.list.findIndex((q) => q.id === id));
+  preview.mode = previewMode;
   const { data } = await sb.from('question_answers').select('*');
   preview.keys = new Map((data || []).map((k) => [k.question_id, k]));
   state.keys = preview.keys;
@@ -1527,11 +1536,12 @@ async function startPreview(id) {
   state.tick = setInterval(updateTimer, 250);
   // Muziek en filmpje van de eerste vraag meteen starten (de tik op 👁 Voorbeeld telt als tik)
   const first = preview.list[preview.index];
-  const link = first && !first.tiebreak ? mediaLinkFor('question', first) : null;
-  if (link) playMedia(link, { seconds: introSeconds('question', first), start: mediaStartFor('question', first) });
-  const vp = first && !first.tiebreak ? videoPathFor('question', first) : null;
+  const fm = preview.mode === 'antwoord' ? 'answers' : 'question';
+  const link = first && !first.tiebreak ? mediaLinkFor(fm, first) : null;
+  if (link) playMedia(link, { seconds: introSeconds(fm, first), start: mediaStartFor(fm, first) });
+  const vp = first && !first.tiebreak ? videoPathFor(fm, first) : null;
   if (vp) playVideo(vp);
-  const clip = first && !first.tiebreak ? clipFor('question', first) : null;
+  const clip = first && !first.tiebreak ? clipFor(fm, first) : null;
   if (clip) playClip(clip.path, clip.reverse);
   await showPreview();
 }
@@ -1617,6 +1627,10 @@ function previewChrome(q) {
     ),
     h('button', { class: 'pv-btn', 'aria-pressed': String(preview.phone), onclick: () => { preview.phone = !preview.phone; showPreview(); } }, '📱 Telefoon'),
     h('button', { class: 'pv-btn', onclick: () => { preview.phone = false; startQuestion(q); } }, '↻ Timer'),
+    h('a', {
+      class: 'pv-btn', title: 'Deze vraag bewerken; na Opslaan kom je hier terug',
+      href: editLink(q.id, `#tv?voorbeeld=${q.id}${preview.mode === 'antwoord' && !q.tiebreak ? '&modus=antwoord' : ''}`),
+    }, '✏️ Bewerken'),
     h('a', { class: 'pv-btn pv-close', href: '#beheer' }, '✕ Sluiten'),
   );
   document.body.append(bar);
@@ -2087,6 +2101,19 @@ function bgLayer(i, withPhoto) {
     'aria-hidden': 'true',
     style: { backgroundImage: `url('assets/achtergronden/${name}.jpg')` },
   });
+}
+
+/** Link naar het bewerkformulier in beheer; na Opslaan (of Annuleren) terug naar `back`. */
+const editLink = (id, back) => `#beheer?bewerk=${id}&terug=${encodeURIComponent(back)}`;
+
+/** Proefmodus: knop om de vraag van dit scherm te bewerken; na Opslaan terug op dit scherm. */
+function proefEdit() {
+  const g = state.game;
+  if (!g?.current_question_id || !testPlayers(g.id).length) return null;
+  return h('a', {
+    class: 'btn btn-ghost proef-edit', href: editLink(g.current_question_id, `#tv?spel=${g.id}`),
+    title: 'Deze vraag bewerken; na Opslaan kom je terug op dit scherm',
+  }, '✏️ Bewerken');
 }
 
 function cornerMenu() {
