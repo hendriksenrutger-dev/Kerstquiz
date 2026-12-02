@@ -1091,6 +1091,25 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 
 /* Welkomstscherm vóór de wachtruimte */
 .snow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+/* Kerstman met slee en rendieren die af en toe door de lucht vliegt */
+.sleigh-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.sleigh-fly { position: absolute; left: 0; width: max(220px, 28cqw); animation: sleigh-cross 13s linear forwards; }
+.sleigh-fly.from-right { animation-name: sleigh-cross-back; }
+.sleigh-fly svg { display: block; width: 100%; height: auto; animation: sleigh-bob 1.8s ease-in-out infinite alternate; filter: drop-shadow(0 0 10px rgba(255, 236, 190, .55)); }
+@keyframes sleigh-cross {
+  0% { transform: translate(-25cqw, 4cqh); opacity: 0; }
+  8% { opacity: 1; } 92% { opacity: 1; }
+  100% { transform: translate(110cqw, -6cqh); opacity: 0; }
+}
+@keyframes sleigh-cross-back {
+  0% { transform: translate(110cqw, 4cqh) scaleX(-1); opacity: 0; }
+  8% { opacity: 1; } 92% { opacity: 1; }
+  100% { transform: translate(-25cqw, -6cqh) scaleX(-1); opacity: 0; }
+}
+@keyframes sleigh-bob {
+  from { transform: translateY(-1cqh) rotate(-2deg); }
+  to { transform: translateY(1cqh) rotate(2deg); }
+}
 .welcome-tap {
   position: absolute; inset: 0; z-index: 1; border: 0; padding: 0; margin: 0; background: none; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; color: inherit;
