@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=90';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=90';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=90';
+} from './common.js?v=91';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=91';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=91';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=90';
+} from './scoring.js?v=91';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -440,9 +440,48 @@ function renderWelcome() {
   };
   mount(stage('screen-hero welcome',
     heroLayout(),
+    snowLayer(),
     h('button', { class: 'welcome-tap', 'aria-label': 'Verder naar de kamercode', onclick: go },
       h('div', { class: 'welcome-brand' }, h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, 'B&S'), brandTitle('brand-welcome'), ornament()))));
   // Alleen de naam in beeld: geen menu, geen knoppen. Na de tik verschijnt het menu weer (wachtruimte).
+}
+
+/** Vallende sneeuw (canvas achter de naam). Stopt vanzelf zodra het scherm weg is. */
+function snowLayer() {
+  const c = h('canvas', { class: 'snow', 'aria-hidden': 'true' });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return c;
+  const ctx = c.getContext('2d');
+  let w = 0, ht = 0, flakes = [], last = 0, shown = false;
+  const flake = (top) => ({
+    x: Math.random() * w, y: top ? -6 : Math.random() * ht,
+    r: 0.8 + Math.random() * 2.6, v: 18 + Math.random() * 40, phase: Math.random() * 6.3, a: 0.45 + Math.random() * 0.5,
+  });
+  const size = () => {
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    w = c.clientWidth; ht = c.clientHeight;
+    c.width = Math.round(w * d); c.height = Math.round(ht * d);
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    const n = Math.round((w * ht) / 7000);
+    flakes = Array.from({ length: n }, () => flake(false));
+  };
+  const frame = (t) => {
+    if (!c.isConnected) { if (shown) return; requestAnimationFrame(frame); return; }
+    if (!shown) { shown = true; size(); last = t; }
+    if (c.clientWidth !== w || c.clientHeight !== ht) size();
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    ctx.clearRect(0, 0, w, ht);
+    ctx.fillStyle = '#fff';
+    for (const f of flakes) {
+      f.y += f.v * f.r * 0.5 * dt;
+      f.x += Math.sin(t / 1600 + f.phase) * 12 * dt;
+      if (f.y > ht + 6) Object.assign(f, flake(true));
+      ctx.globalAlpha = f.a;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  return c;
 }
 
 function renderLobby() {
@@ -633,7 +672,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=90';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=91';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
