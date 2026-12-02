@@ -1091,6 +1091,25 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 
 /* Welkomstscherm vóór de wachtruimte */
 .snow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+/* Spookje met kerstmuts dat af en toe voorbij zweeft */
+.ghost-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.ghost-fly { position: absolute; left: 0; width: max(70px, 8cqw); animation: ghost-cross 11s linear forwards; }
+.ghost-fly.from-right { animation-name: ghost-cross-back; }
+.ghost-fly svg { display: block; width: 100%; height: auto; animation: ghost-bob 1.4s ease-in-out infinite alternate; filter: drop-shadow(0 0 14px rgba(255, 255, 255, .45)); }
+@keyframes ghost-cross {
+  0% { transform: translateX(-15cqw); opacity: 0; }
+  8% { opacity: 1; } 92% { opacity: 1; }
+  100% { transform: translateX(110cqw); opacity: 0; }
+}
+@keyframes ghost-cross-back {
+  0% { transform: translateX(110cqw) scaleX(-1); opacity: 0; }
+  8% { opacity: 1; } 92% { opacity: 1; }
+  100% { transform: translateX(-15cqw) scaleX(-1); opacity: 0; }
+}
+@keyframes ghost-bob {
+  from { transform: translateY(-2cqh) rotate(-7deg); }
+  to { transform: translateY(2cqh) rotate(7deg); }
+}
 .welcome-tap {
   position: absolute; inset: 0; z-index: 1; border: 0; padding: 0; margin: 0; background: none; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; color: inherit;

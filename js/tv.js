@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=92';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=92';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=92';
+} from './common.js?v=93';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=93';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=93';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=92';
+} from './scoring.js?v=93';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -476,6 +476,7 @@ function renderWelcome() {
   mount(stage('screen-hero welcome',
     heroLayout(),
     snowLayer(),
+    ghostLayer(),
     h('button', { class: 'welcome-tap', 'aria-label': 'Verder naar de kamercode', onclick: go },
       h('div', { class: 'welcome-brand' }, h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, 'B&S'), brandTitle('brand-welcome'), ornament()))));
   // Alleen de naam in beeld: geen menu, geen knoppen. Na de tik verschijnt het menu weer (wachtruimte).
@@ -518,6 +519,39 @@ function snowLayer() {
   requestAnimationFrame(frame);
   return c;
 }
+
+/**
+ * Af en toe vliegt er een spookje met een kerstmuts voorbij (achter de naam).
+ * Eerste na ± 8 s, daarna elke 20–40 s; stopt vanzelf zodra het scherm weg is.
+ */
+function ghostLayer() {
+  const box = h('div', { class: 'ghost-layer', 'aria-hidden': 'true' });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return box;
+  let shown = false;
+  const fly = () => {
+    if (!box.isConnected) { if (shown) return; setTimeout(fly, 500); return; }
+    if (!shown) { shown = true; setTimeout(fly, 8000); return; }
+    const g = document.createElement('div');
+    g.className = `ghost-fly ${Math.random() < 0.5 ? 'from-right' : ''}`;
+    g.style.top = `${8 + Math.random() * 45}%`;
+    g.innerHTML = GHOST_SVG;
+    g.addEventListener('animationend', (e) => { if (e.target === g) g.remove(); });
+    box.append(g);
+    setTimeout(fly, 20000 + Math.random() * 20000);
+  };
+  fly();
+  return box;
+}
+
+const GHOST_SVG = `<svg viewBox="0 0 100 130" xmlns="http://www.w3.org/2000/svg">
+  <path d="M50 22C27 22 13 41 13 64v58l12-9 12 12 13-12 13 12 12-12 12 9V64c0-23-14-42-37-42z" fill="#fff" fill-opacity=".9"/>
+  <ellipse cx="38" cy="62" rx="5" ry="7" fill="#1b2a24"/>
+  <ellipse cx="62" cy="62" rx="5" ry="7" fill="#1b2a24"/>
+  <ellipse cx="50" cy="82" rx="6" ry="8" fill="#1b2a24"/>
+  <path d="M22 34C30 10 58 0 80 14c-6 2-10 8-12 14z" fill="#c8102e"/>
+  <rect x="18" y="28" width="56" height="11" rx="5.5" fill="#fff"/>
+  <circle cx="82" cy="13" r="7" fill="#fff"/>
+</svg>`;
 
 function renderLobby() {
   if (state.welcome) return renderWelcome();
@@ -707,7 +741,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=92';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=93';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
