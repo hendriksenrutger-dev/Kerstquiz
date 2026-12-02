@@ -2,9 +2,9 @@
 // spelinstellingen en een spel starten. Licht thema; werkt op iPad en iPhone.
 import {
   sb, h, mount, toast, LETTERS, errorText, loginForm, parseSpotify, cleanSpotifyLink, spotifyPlayer, SCARE_SECONDS,
-} from './common.js?v=88';
-import { parseNumber, formatNumber } from './scoring.js?v=88';
-import { addTestPlayers } from './proef.js?v=88';
+} from './common.js?v=89';
+import { parseNumber, formatNumber } from './scoring.js?v=89';
+import { addTestPlayers } from './proef.js?v=89';
 
 const TREE_CATEGORY = 'Van wie is deze kerstboom?';
 const WHO_CATEGORY = 'Wie is dit?';
@@ -76,6 +76,11 @@ async function afterLogin(params) {
   if (params?.get('scherm') === 'boom') return renderTreeForm();
   if (params?.get('scherm') === 'wie') return renderTreeForm({ who: true });
   if (params?.get('scherm') === 'nummer') return renderMusicForm();
+  // Vanuit het voorbeeld of de proefmodus op de tv: meteen deze vraag bewerken, daarna terug naar de tv.
+  const editId = params?.get('bewerk');
+  const back = params?.get('terug');
+  const editQ = editId && state.questions.find((q) => q.id === editId);
+  if (editQ) return renderEdit(editQ, { back: back?.startsWith('#tv') ? back : null });
   renderList();
 }
 
@@ -464,13 +469,17 @@ async function moveTo(i, j) {
     if (q.position !== k + 1) { updates.push({ id: q.id, position: k + 1 }); q.position = k + 1; }
   });
   state.questions = list;
+  // Op dezelfde plek in de lijst blijven (renderList springt naar boven)
+  const y = window.scrollY;
   renderList();
+  window.scrollTo(0, y);
   const results = await Promise.all(updates.map((u) => sb.from('questions').update({ position: u.position }).eq('id', u.id)));
   const failed = results.find((r) => r.error);
   if (failed) {
     toast(errorText(failed.error));
     await loadAll();
     renderList();
+    window.scrollTo(0, y);
   }
 }
 
@@ -652,8 +661,10 @@ async function logout() {
 
 // ---------------------------------------------------------------- vraag bewerken
 
-function renderEdit(q, { scareOnly: newScare = false } = {}) {
+function renderEdit(q, { scareOnly: newScare = false, back = null } = {}) {
   setScreen(null);
+  // Terug naar de tv (voorbeeld of proefspel) als je daarvandaan kwam, anders naar de lijst.
+  const done = back ? () => { location.hash = back; } : renderList;
   const isNew = !q;
   // Schrikvraag: eerst alleen "Kijk goed…" in beeld, dan het schrikbeeld, daarna de echte vraag.
   const scareOnly = q ? Boolean(q.scare_only) : newScare;
@@ -873,7 +884,7 @@ function renderEdit(q, { scareOnly: newScare = false } = {}) {
         if (oldAnswerVideo && 'answer_video_path' in answerRow) await removePhoto(oldAnswerVideo);
         if (oldAudio && 'audio_path' in row) await removePhoto(oldAudio);
         toast('Vraag opgeslagen');
-        renderList();
+        done();
       } catch (ex) {
         err.textContent = errorText(ex);
         saveBtn.disabled = false;
@@ -948,7 +959,7 @@ function renderEdit(q, { scareOnly: newScare = false } = {}) {
     err,
     h('div', { class: 'row' },
       saveBtn,
-      h('button', { type: 'button', class: 'btn btn-light btn-lg', onclick: renderList }, 'Annuleren'),
+      h('button', { type: 'button', class: 'btn btn-light btn-lg', onclick: done }, 'Annuleren'),
     ),
   );
 
@@ -957,7 +968,7 @@ function renderEdit(q, { scareOnly: newScare = false } = {}) {
 
   mount(h('div', { class: 'beheer-page' },
     h('header', { class: 'b-header' },
-      h('button', { class: 'link', onclick: renderList }, '← Terug naar de vragen'),
+      h('button', { class: 'link', onclick: done }, back ? '← Terug naar de tv' : '← Terug naar de vragen'),
       !isNew && h('a', { class: 'link', href: `#tv?voorbeeld=${q.id}` }, '👁 Voorbeeld (opgeslagen versie)'),
     ),
     h('h1', { class: 'serif' }, scareOnly ? (isNew ? 'Schrikvraag toevoegen' : 'Schrikvraag bewerken') : isNew ? 'Nieuwe vraag' : 'Vraag bewerken'),

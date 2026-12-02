@@ -682,6 +682,7 @@ body.beheer {
   padding: 4px 12px; border-radius: 999px; border: 1px dashed var(--opt-b);
   background: rgba(240, 156, 143, .15); color: var(--opt-b); font: 600 14px var(--sans); cursor: pointer;
 }
+.proef-edit { text-decoration: none; }
 
 /* Spotify-speler */
 .spotify { display: block; border: 0; border-radius: 12px; background: var(--surface); max-width: 100%; }
