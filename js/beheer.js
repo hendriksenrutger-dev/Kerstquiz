@@ -2,9 +2,9 @@
 // spelinstellingen en een spel starten. Licht thema; werkt op iPad en iPhone.
 import {
   sb, h, mount, toast, LETTERS, errorText, loginForm, parseSpotify, cleanSpotifyLink, spotifyPlayer, SCARE_SECONDS,
-} from './common.js?v=91';
-import { parseNumber, formatNumber } from './scoring.js?v=91';
-import { addTestPlayers } from './proef.js?v=91';
+} from './common.js?v=92';
+import { parseNumber, formatNumber } from './scoring.js?v=92';
+import { addTestPlayers } from './proef.js?v=92';
 
 const TREE_CATEGORY = 'Van wie is deze kerstboom?';
 const WHO_CATEGORY = 'Wie is dit?';
@@ -110,6 +110,7 @@ async function loadThumbs() {
     ...state.questions.map((q) => q.video_path),
     ...state.questions.map((q) => q.audio_path),
     ...[...state.answers.values()].map((a) => a.answer_video_path),
+    state.settings?.end_video_path,
   ].filter((p) => p && !state.thumbs.has(p));
   if (!paths.length) return;
   const { data } = await sb.storage.from('fotos').createSignedUrls(paths, 60 * 60);
@@ -544,6 +545,11 @@ function settingsCard() {
   [cdSecs, cdBpm, cdStart].forEach((el) => el.addEventListener('input', updateCdInfo));
   updateCdInfo();
   const cdBtn = h('button', { class: 'btn btn-green', type: 'submit' }, 'Aftellen opslaan');
+  const hasEndVideo = 'end_video_path' in state.settings;
+  const oldEndVideo = state.settings.end_video_path || null;
+  const endVideo = videoPicker(oldEndVideo ? state.thumbs.get(oldEndVideo) : null, '🎬 Slotfilmpje');
+  const endVideoEnd = timeInput(state.settings.end_video_end);
+  const endBtn = h('button', { class: 'btn btn-green', type: 'submit' }, 'Slotfilmpje opslaan');
 
   return h('section', { class: 'b-section' },
     h('h2', { class: 'serif' }, 'Spelinstellingen'),
@@ -626,6 +632,40 @@ function settingsCard() {
           cdBtn,
         )
         : h('p', { class: 'b-card b-warning' }, 'Voer supabase/019_aftellen.sql uit in Supabase om het aftellen in te stellen.'),
+      hasEndVideo
+        ? h('form', {
+          class: 'b-card stack',
+          onsubmit: async (e) => {
+            e.preventDefault();
+            const end = parseTime(endVideoEnd.value);
+            if (end === false) return toast('Vul het uitfaadmoment in als minuten.seconden, bijvoorbeeld 1.05 (of alleen seconden: 65).');
+            const vd = endVideo.get();
+            const row = { end_video_end: end || null };
+            endBtn.disabled = true;
+            try {
+              if (vd.file) { endBtn.textContent = 'Filmpje uploaden…'; row.end_video_path = await uploadVideo(vd.file); }
+              else if (vd.removed) row.end_video_path = null;
+              const { error } = await sb.from('settings').update(row).eq('id', 1);
+              if (error) { if (row.end_video_path) await removePhoto(row.end_video_path); throw error; }
+              if (oldEndVideo && 'end_video_path' in row) await removePhoto(oldEndVideo);
+              Object.assign(state.settings, row);
+              await loadThumbs();
+              toast('Slotfilmpje opgeslagen');
+            } catch (ex) {
+              toast(errorText(ex));
+            } finally {
+              endBtn.disabled = false;
+              endBtn.textContent = 'Slotfilmpje opslaan';
+            }
+          },
+        },
+          endVideo.el,
+          h('p', { class: 'hint' }, 'Speelt schermvullend na het laatste antwoord, vóór de eindstand. Tik daarna op ▶ voor de uitslag. Geen filmpje = meteen de eindstand.'),
+          h('label', {}, '🔉 Uitfaden bij (minuten:seconden)', endVideoEnd,
+            h('span', { class: 'hint' }, 'Bijvoorbeeld 2.30 (of alleen seconden: 150). Het filmpje wordt de laatste 3 seconden zachter en donkerder en stopt op dit moment. Leeg = tot het einde.')),
+          endBtn,
+        )
+        : h('p', { class: 'b-card b-warning' }, 'Voer supabase/026_slotfilmpje.sql uit in Supabase om een slotfilmpje in te stellen.'),
       ],
   );
 }

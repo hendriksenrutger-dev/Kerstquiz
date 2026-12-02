@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=91';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=91';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=91';
+} from './common.js?v=92';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=92';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=92';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=91';
+} from './scoring.js?v=92';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -83,6 +83,7 @@ async function afterLogin() {
     state.countdownSecs = settings?.countdown_seconds || 0;  // 0 = geen aftelscherm
     state.countdownStart = settings?.countdown_music_start || 0;
     state.countdownBpm = settings?.countdown_bpm || 0;
+    state.endVideo = settings?.end_video_path ? { path: settings.end_video_path, end: settings.end_video_end || null } : null;
     preloadMusic();
   } catch (e) {
     return renderLogin(errorText(e));
@@ -343,7 +344,11 @@ async function next() {
   if (g.status === 'tussenstand') return goTo('question', i + 1);
   if (g.status === 'answers') {
     const n = answerIndex(g.current_question_id ? i + 1 : 0, 1);
-    return n != null ? goTo('answers', n) : setState('final');
+    if (n != null) return goTo('answers', n);
+    // Na het laatste antwoord: eerst het slotfilmpje (als dat is ingesteld), dan de eindstand.
+    if (state.endVideo && g.current_question_id && !state.endFilm) return showEndFilm();
+    state.endFilm = false;
+    return setState('final');
   }
   if (g.status === 'final') {
     if (state.finalInfo?.pending.length && nextTiebreak()) return startSchifting();
@@ -374,6 +379,11 @@ async function previous() {
   if (g.status === 'final') {
     const n = answerIndex(last, -1);
     return n != null ? goTo('answers', n) : setState('answers');
+  }
+  if (g.status === 'answers' && state.endFilm) {
+    state.endFilm = false;
+    stopVideos();
+    return render();
   }
   if (g.status === 'answers') {
     if (!g.current_question_id) return goTo('question', last);
@@ -424,9 +434,34 @@ function render() {
   if (g.status === 'question') return g.current_question_id ? renderQuestion() : renderRules();
   if (g.status === 'tussenstand') return renderInterim();
   if (g.status === 'schifting') return renderSchifting();
+  if (g.status !== 'answers' || currentIndex() !== state.questions.length - 1) state.endFilm = false;
+  if (g.status === 'answers' && state.endFilm) return renderEndFilm();
   if (g.status === 'answers') return g.current_question_id ? renderReveal() : renderAnswersIntro();
   if (g.status === 'tree') return renderTree();
   return renderScoreboard();
+}
+
+/** Slotfilmpje starten (binnen de tik op ▶ na het laatste antwoord). */
+function showEndFilm() {
+  stopMedia();
+  stopClip();
+  state.endFilm = true;
+  playVideo(state.endVideo.path);
+  render();
+}
+
+/** Slotfilmpje: schermvullend, met alleen ◀ en ▶ (naar de eindstand). */
+function renderEndFilm() {
+  const slot = videoSlot(state.endVideo.path);
+  slot.classList.add('end-film-slot');
+  mount(stage('screen-plain end-film', slot,
+    h('footer', { class: 'q-foot end-film-foot' },
+      h('button', { class: 'btn btn-ghost', onclick: previous }, '◀ Vorige'),
+      h('button', {
+        class: 'btn btn-gold btn-lg btn-arrow', onclick: () => { playMusic(state.music?.end); next(); },
+        'aria-label': 'Naar de eindstand', title: 'Naar de eindstand',
+      }, '▶'),
+    )));
 }
 
 /** Welkomstscherm: alleen de naam, de sfeerfoto en de muziek. Tik ergens → wachtruimte met QR-code. */
@@ -672,7 +707,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=91';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=92';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -1321,7 +1356,7 @@ async function renderReveal() {
       clipFor('answers', q) && h('button', {
         class: 'btn btn-ghost intro-again', onclick: () => playClip(q.audio_path, false),
       }, '▶ Vooruit afspelen'),
-      h('button', { class: 'btn btn-gold btn-lg btn-arrow', onclick: () => { if (isLast) playMusic(state.music?.end); next(); }, 'aria-label': isLast ? 'Einde antwoordenronde' : 'Volgende antwoord', title: isLast ? 'Einde antwoordenronde' : 'Volgende antwoord' }, '▶'),
+      h('button', { class: 'btn btn-gold btn-lg btn-arrow', onclick: () => { if (isLast && !state.endVideo) playMusic(state.music?.end); next(); }, 'aria-label': isLast ? 'Einde antwoordenronde' : 'Volgende antwoord', title: isLast ? 'Einde antwoordenronde' : 'Volgende antwoord' }, '▶'),
     ),
   );
   mount(stage('screen-plain', bgLayer(i, Boolean(photo)), view));
@@ -1725,6 +1760,7 @@ async function reloadQuestions() {
       state.countdownSecs = st.countdown_seconds || 0;
       state.countdownStart = st.countdown_music_start || 0;
       state.countdownBpm = st.countdown_bpm || 0;
+      state.endVideo = st.end_video_path ? { path: st.end_video_path, end: st.end_video_end || null } : null;
       preloadMusic();
     }
   } catch { /* oude instellingen houden */ }
@@ -2072,6 +2108,7 @@ async function videoUrlFor(path) {
 }
 
 function preloadVideos() {
+  videoFor(state.endVideo?.path);
   for (const q of state.questions) {
     videoFor(q.video_path);
     videoFor(videoPathFor('answers', q));
@@ -2093,6 +2130,7 @@ function playVideo(path) {
 
 /** Ingesteld uitfaadmoment (seconden) van een filmpje bij de vraag of bij het antwoord. */
 function videoEndFor(path) {
+  if (state.endVideo && path === state.endVideo.path) return state.endVideo.end ? Number(state.endVideo.end) : null;
   const qs = [...(state.questions || []), ...(preview?.list || [])];
   const q = qs.find((x) => x.video_path === path);
   if (q?.video_end) return Number(q.video_end);
@@ -2139,6 +2177,7 @@ function placeVideos() {
   for (const [p, v] of videos) {
     const on = slot && slot.dataset.path === p && r.width > 0;
     v.el.classList.toggle('video-show', Boolean(on));
+    v.el.classList.toggle('video-full', Boolean(on && slot.classList.contains('end-film-slot')));
     if (on) Object.assign(v.el.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     else Object.assign(v.el.style, { left: '', top: '', width: '', height: '' });
   }
