@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=87';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=87';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=87';
+} from './common.js?v=88';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=88';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=88';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=87';
+} from './scoring.js?v=88';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -416,6 +416,7 @@ function render() {
   else if (g.status === 'lobby' || (g.status === 'question' && !g.current_question_id)) bgMusic(state.music?.start);
   else if (g.status === 'tree') bgMusic(state.music?.end);
   else if (g.status !== 'final') bgMusic(null); // bij de eindstand beslist renderScoreboard
+  setTimeout(syncPlayers, 1500);  // na de wissel: volgende spelers laden, oude opruimen
   if (g.status === 'lobby') return renderLobby();
   if (g.status !== 'answers') state.reveal = null; // bij terugkomen opnieuw laden
   if (g.status === 'question') return g.current_question_id ? renderQuestion() : renderRules();
@@ -630,7 +631,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=87';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=88';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -1499,8 +1500,9 @@ function refreshPlayers() {
 
 /** Spelers alvast laden, zodat ze bij een tik meteen kunnen starten. */
 function preloadMusic() {
+  // Start en aftellen meteen; de eindmuziek pas bij de antwoorden (zie syncPlayers)
+  if (previewId) return;
   musicPlayer(state.music?.start);
-  musicPlayer(state.music?.end);
   musicPlayer(state.music?.countdown);
 }
 
@@ -1547,6 +1549,7 @@ async function showPreview() {
 async function showPreviewInner() {
   const q = preview.list[preview.index];
   if (!q) return;
+  setTimeout(syncPlayers, 1500);  // spelers voor deze en de volgende vraag; oude opruimen
   history.replaceState(null, '', `#tv?voorbeeld=${q.id}`);
   const answers = preview.mode === 'antwoord' && !q.tiebreak;
   const path = (answers && preview.keys.get(q.id)?.answer_photo_path) || q.photo_path;
@@ -1685,16 +1688,75 @@ function deckFor(link) {
   return p;
 }
 
+/** Filmpjes en geluidsfragmenten alvast laden, en de Spotify-spelers die nu en straks nodig zijn. */
 function preloadDeck() {
   preloadVideos();
   for (const q of state.questions) if (q.audio_path) loadClip(q.audio_path);
-  for (const q of state.questions) {
-    deckFor(q.media_url);
-    deckFor(state.keys?.get(q.id)?.answer_media_url);
+  syncPlayers();
+}
+
+/**
+ * Spotify-nummers die nu of op het volgende scherm nodig zijn. Alleen die spelers blijven geladen:
+ * elke Spotify-speler is een kleine Spotify-website met een eigen verbinding, en met tientallen
+ * tegelijk reageerde Spotify op de tablet soms niet (of te laat) op "speel af".
+ */
+function neededDeckLinks() {
+  const links = new Set();
+  const add = (status, q) => { const l = mediaLinkFor(status, q); if (l) links.add(l); };
+  if (previewId) {
+    for (const k of [preview.index, preview.index + 1]) {
+      const q = preview.list[k];
+      if (q && !q.tiebreak) { add('question', q); add('answers', q); }
+    }
+    return links;
+  }
+  const g = state.game;
+  if (!g) return links;
+  const qs = state.questions;
+  const i = currentIndex();
+  if (g.status === 'answers') {
+    if (i >= 0) add('answers', qs[i]);
+    add('answers', qs[i + 1]);  // volgend antwoord (of het eerste na "De antwoorden")
+  } else if (g.status === 'question' || g.status === 'tussenstand' || g.status === 'lobby') {
+    if (g.status === 'question' && i >= 0) add('question', qs[i]);
+    add('question', qs[i + 1]);  // volgende vraag (of de eerste, vanuit wachtruimte, uitleg en aftellen)
+    if (i + 1 >= qs.length - 1) add('answers', qs[0]);  // na de laatste vraag: het eerste antwoord
+  }
+  if (activeLink) links.add(activeLink);
+  return links;
+}
+
+let activeLink = null;  // het nummer dat de app als laatste liet spelen
+
+/** Nodige spelers alvast laden, de rest opruimen (behalve een speler die nog speelt). */
+function syncPlayers() {
+  const need = neededDeckLinks();
+  for (const l of need) deckFor(l);
+  for (const [l, p] of deck) {
+    if (need.has(l) || p.isBusy?.()) continue;
+    p.destroy?.();
+    deck.delete(l);
+  }
+  // Muziek van start, aftellen en einde: alleen laden waar die past
+  const g = state.game;
+  const st = g?.status;
+  const early = !g || st === 'lobby' || (st === 'question' && !g.current_question_id);
+  const late = st === 'answers' || st === 'final' || st === 'schifting' || st === 'tree';
+  const keepMusic = new Set([
+    early && state.music?.start, early && state.music?.countdown,
+    late && state.music?.end,
+  ].filter(Boolean));
+  if (previewId) return;
+  for (const l of keepMusic) musicPlayer(l);
+  for (const [l, p] of musicPlayers) {
+    if (keepMusic.has(l) || p.isPlaying?.() || p.el.classList.contains('bg-music-on')) continue;
+    p.destroy?.();
+    musicPlayers.delete(l);
   }
 }
 
 function playMedia(link, opts = {}) {
+  activeLink = link;
   for (const [l, p] of deck) if (l !== link) p.pause();
   deckFor(link)?.play(opts);
 }

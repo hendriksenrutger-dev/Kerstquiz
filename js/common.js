@@ -489,6 +489,7 @@ export function loopingSpotifyPlayer(link) {
   let jumpAt = 0;
   let jumpTries = 0;
   let onPlaying = null;        // één keer melden zodra het echt vanaf het beginpunt speelt (aftellen op de beat)
+  let dead = false;            // opgeruimd (destroy)
 
   const startPlayback = () => {
     if (!ctrl) return;
@@ -518,9 +519,11 @@ export function loopingSpotifyPlayer(link) {
   };
 
   const init = () => {
+    if (dead) return;
     if (!holder.isConnected) { requestAnimationFrame(init); return; }
     loadSpotifyApi().then((api) => {
       api.createController(holder, { uri, width: '100%', height: 80 }, (c) => {
+        if (dead) { try { c.destroy?.(); } catch { /* */ } return; }
         ctrl = c;
         c.addListener('playback_update', (e) => {
           const d = e.data || {};
@@ -562,7 +565,7 @@ export function loopingSpotifyPlayer(link) {
   init();
 
   // Vangnet: speelt er niets meer terwijl dat wel zou moeten (geen signalen meer), dan opnieuw.
-  setInterval(() => {
+  const safety = setInterval(() => {
     if (!wanted || !ctrl || !el.classList.contains('bg-music-on')) return;
     const silentFor = Date.now() - lastUpdate;
     if (!last.isPaused && silentFor > 6000) restart('stil');
@@ -606,6 +609,14 @@ export function loopingSpotifyPlayer(link) {
     },
     /** Speelt er nu muziek? */
     isPlaying() { return wanted && ctrl != null && !last.isPaused; },
+    /** Speler helemaal opruimen (Spotify-verbinding dicht); daarna niet meer gebruiken. */
+    destroy() {
+      dead = true; wanted = false; onPlaying = null;
+      clearInterval(safety); clearTimeout(watchdog); clearTimeout(restartTimer);
+      try { ctrl?.pause?.(); ctrl?.destroy?.(); } catch { /* */ }
+      ctrl = null;
+      el.remove();
+    },
     pause() {
       wanted = false;
       clearTimeout(restartTimer);
@@ -624,7 +635,7 @@ function musicDebug() {
 // ---------- Versie (altijd de nieuwste versie laden) ----------
 
 // Bij elke nieuwe versie ophogen, samen met version.txt en de ?v=… in index.html en de imports.
-export const APP_VERSION = '87';
+export const APP_VERSION = '88';
 
 /**
  * GitHub Pages en Safari bewaren bestanden een tijd in de cache. Is er een nieuwere
@@ -700,6 +711,7 @@ export function deckPlayer(link, { height = 152 } = {}) {
   let earlySeek1 = null;
   let earlySeek2 = null;
   let limitTimer = null;
+  let dead = false;      // opgeruimd (destroy)
   const listeners = [];
 
   // Alleen "speel af" sturen (geen terugspoelen ervoor: die twee berichten kwamen
@@ -716,9 +728,11 @@ export function deckPlayer(link, { height = 152 } = {}) {
     if (typeof ctrl.resume === 'function') ctrl.resume(); else ctrl.togglePlay();
   };
   const init = () => {
+    if (dead) return;
     if (!holder.isConnected) { requestAnimationFrame(init); return; }
     loadSpotifyApi().then((spotify) => {
       spotify.createController(holder, { uri: `spotify:${s.type}:${s.id}`, width: '100%', height }, (c) => {
+        if (dead) { try { c.destroy?.(); } catch { /* */ } return; }
         ctrl = c;
         c.addListener('playback_update', (e) => {
           const nowPlaying = !e.data.isPaused;
@@ -820,6 +834,17 @@ export function deckPlayer(link, { height = 152 } = {}) {
       if (typeof ctrl.resume === 'function') ctrl.resume(); else ctrl.togglePlay();
     },
     onChange(f) { listeners.push(f); f(playing); },
+    /** Speelt er nu muziek (of moet dat)? */
+    isBusy() { return wanted || playing; },
+    /** Speler helemaal opruimen (Spotify-verbinding dicht); daarna niet meer gebruiken. */
+    destroy() {
+      dead = true; wanted = false;
+      clearTimeout(limitTimer); clearTimeout(watchdog); clearTimeout(earlySeek1); clearTimeout(earlySeek2);
+      try { ctrl?.pause?.(); ctrl?.destroy?.(); } catch { /* */ }
+      ctrl = null;
+      listeners.length = 0;
+      el.remove();
+    },
   };
   return api;
 }
