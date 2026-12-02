@@ -469,13 +469,17 @@ async function moveTo(i, j) {
     if (q.position !== k + 1) { updates.push({ id: q.id, position: k + 1 }); q.position = k + 1; }
   });
   state.questions = list;
+  // Op dezelfde plek in de lijst blijven (renderList springt naar boven)
+  const y = window.scrollY;
   renderList();
+  window.scrollTo(0, y);
   const results = await Promise.all(updates.map((u) => sb.from('questions').update({ position: u.position }).eq('id', u.id)));
   const failed = results.find((r) => r.error);
   if (failed) {
     toast(errorText(failed.error));
     await loadAll();
     renderList();
+    window.scrollTo(0, y);
   }
 }
 
