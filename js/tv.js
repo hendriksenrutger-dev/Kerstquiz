@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=103';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=103';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=103';
+} from './common.js?v=104';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=104';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=104';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=103';
+} from './scoring.js?v=104';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -523,7 +523,7 @@ function snowLayer() {
 }
 
 /**
- * Om de 3–4 minuten verstuift de titel (B&S en Kerstquiz) tot sneeuw: een windvlaag waait van links
+ * Om de 2 minuten verstuift de titel (B&S en Kerstquiz) tot sneeuw: een windvlaag waait van links
  * naar rechts, de letters vallen uiteen in vlokjes die wegwaaien. Na een korte pauze waait de sneeuw
  * terug, vormt de letters en verschijnen ze weer. Stopt vanzelf zodra het scherm weg is.
  */
@@ -531,7 +531,7 @@ function titleSnow() {
   const c = h('canvas', { class: 'title-snow', 'aria-hidden': 'true' });
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return c;
   let shown = false;
-  const later = () => setTimeout(go, 180000 + Math.random() * 60000);
+  const later = () => setTimeout(go, 120000);
   const go = () => {
     if (!c.isConnected) { if (shown) return; setTimeout(go, 500); return; }
     if (!shown) { shown = true; later(); return; }
@@ -994,7 +994,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=103';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=104';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
