@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=96';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=96';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=96';
+} from './common.js?v=97';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=97';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=97';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=96';
+} from './scoring.js?v=97';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -543,33 +543,47 @@ function sleighLayer() {
   return box;
 }
 
-/** Silhouet: twee rendieren voorop (rechts), de slee met de kerstman en zijn zak erachter. */
-const SLEIGH_SVG = `<svg viewBox="0 0 320 100" xmlns="http://www.w3.org/2000/svg" fill="#f6ead2" stroke="#f6ead2" stroke-linecap="round" stroke-linejoin="round">
-  <defs>
-    <g id="rendier">
-      <ellipse cx="0" cy="0" rx="19" ry="7.5" stroke="none"/>
-      <path d="M13-3 L22-15 L27-14 L19 0z" stroke="none"/>
-      <ellipse cx="27" cy="-17" rx="6.5" ry="4" transform="rotate(-15 27 -17)" stroke="none"/>
-      <path d="M24-20 L21-31 M22-27 L16-30 M27-21 L28-32 M28-28 L33-31" fill="none" stroke-width="2"/>
-      <path d="M11 4 L22 13 M7 5 L17 15 M-11 4 L-24 10 M-15 3 L-28 6" fill="none" stroke-width="3"/>
-      <path d="M-18-3 L-23-7" fill="none" stroke-width="3"/>
-    </g>
-  </defs>
-  <use href="#rendier" x="285" y="36"/>
-  <use href="#rendier" x="222" y="44"/>
-  <path d="M306 24 L245 40 L188 58 M243 32 L188 58" fill="none" stroke-width="1.6"/>
-  <path d="M96 52 C94 70 104 76 124 76 L180 76 C190 76 194 66 186 58 L150 60 L132 46 L104 44z" stroke="none"/>
-  <path d="M84 84 L182 84 C196 84 200 74 194 70" fill="none" stroke-width="3.5"/>
-  <path d="M118 76 L114 84 M170 76 L172 84" fill="none" stroke-width="3"/>
-  <path d="M120 46 C118 30 128 24 138 26 C146 28 150 36 148 48z" stroke="none"/>
-  <circle cx="140" cy="20" r="7" stroke="none"/>
-  <path d="M134 16 L146 14 L136 2 L131 6z" stroke="none"/>
-  <circle cx="130" cy="6" r="3" stroke="none"/>
-  <path d="M146 30 L172 38" fill="none" stroke-width="3.5"/>
-  <path d="M100 46 C92 26 108 18 120 30 L118 46z" stroke="none"/>
-  <g fill="#fff" stroke="none" opacity=".8">
-    <circle cx="70" cy="62" r="2"/><circle cx="50" cy="56" r="1.5"/><circle cx="32" cy="64" r="1.2"/><circle cx="14" cy="58" r="1"/>
-  </g>
+/** Ingetekend silhouet: de kerstman (muts, baard, teugels) in zijn slee met cadeauzak, vier rendieren in twee paren en Rudolf met rode neus voorop. */
+const SLEIGH_SVG = `<svg viewBox="0 0 470 120" xmlns="http://www.w3.org/2000/svg" fill="#f6ead2" stroke-linecap="round" stroke-linejoin="round">
+ <defs><g id="deer">
+ <path d="M-24-2C-25-9-15-12-3-11C7-10 13-12 17-12C20-15 23-20 26-24C28-27 32-29 36-27L43-23C45-22 45-18 42-18L35-19C31-16 27-10 23-4C21 0 17 3 11 4C2 5-9 5-17 3C-21 2-24 1-24-2Z"/>
+ <path d="M12 2L19 9L27 9L31 7" fill="none" stroke="#f6ead2" stroke-width="3.2"/>
+ <path d="M8 3L12 11L18 14L21 13" fill="none" stroke="#f6ead2" stroke-width="3"/>
+ <path d="M-19 1L-27 4L-35 3L-39 0" fill="none" stroke="#f6ead2" stroke-width="3.4"/>
+ <path d="M-15 3L-21 10L-28 13L-32 15" fill="none" stroke="#f6ead2" stroke-width="3.2"/>
+ <path d="M-23-4L-29-9" fill="none" stroke="#f6ead2" stroke-width="3"/>
+ <path d="M31-27L28-33" fill="none" stroke="#f6ead2" stroke-width="2.6"/>
+ <path d="M33-28C31-35 27-40 21-44M28-37L32-44M24-41L22-48M33-29C36-35 36-40 33-45M35-37L40-41" fill="none" stroke="#f6ead2" stroke-width="1.7"/>
+</g></defs>
+ <path d="M100 60C140 58 180 62 222 70M236 62L272 58M318 56L368 46M236 66C260 62 286 62 309 60" fill="none" stroke="#f6ead2" stroke-width="1.3" opacity=".9"/>
+ <g transform="translate(14 96)">
+ <path d="M16-30C8-48 22-62 36-56C44-52 44-42 42-28Z"/>
+ <path d="M33-58L36-64M33-58L29-63" fill="none" stroke="#f6ead2" stroke-width="2"/>
+ <path d="M44-20C40-34 46-46 58-47C68-47 74-40 74-30C74-24 72-20 70-18Z"/>
+ <circle cx="62" cy="-54" r="6.5"/>
+ <path d="M58-52C58-42 66-38 73-44C74-47 72-50 68-51Z"/>
+ <path d="M55-57C56-66 64-69 70-61L68-58Z"/>
+ <path d="M57-63C52-67 47-65 45-60" fill="none" stroke="#f6ead2" stroke-width="4"/>
+ <circle cx="44" cy="-59" r="3.2"/>
+ <path d="M54-58L71-58" fill="none" stroke="#f6ead2" stroke-width="3.6"/>
+ <path d="M65-40L84-36" fill="none" stroke="#f6ead2" stroke-width="4.6"/>
+ <circle cx="86" cy="-36" r="2.8"/>
+ <path d="M6-44C0-47-6-41-2-36C1-33 6-35 9-38L14-16C16-10 22-8 32-8L94-8C108-8 114-18 116-30C117-36 111-40 107-36C104-33 107-28 111-30C108-19 102-17 92-18L46-18L40-30L18-28L13-42C12-45 9-46 6-44Z"/>
+ <g fill="none" stroke="#a8875a" stroke-width="1.6">
+  <path d="M18-14C20-12 26-12 32-12L92-12C100-12 106-16 108-22"/>
+  <path d="M47-30C55-27 64-27 73-30"/>
+  <path d="M22-46C26-44 32-44 36-46"/>
+ </g>
+ <path d="M-6 0L100 0C114 0 122-7 120-16C119-21 113-21 113-16" fill="none" stroke="#f6ead2" stroke-width="3.2"/>
+ <path d="M24-8L21 0M84-8L87 0" fill="none" stroke="#f6ead2" stroke-width="3"/>
+</g>
+ <g opacity=".72"><use href="#deer" transform="translate(226 60) scale(0.82)"/><use href="#deer" transform="translate(314 48) scale(0.82)"/></g>
+ <use href="#deer" transform="translate(210 72) scale(0.95)"/>
+ <use href="#deer" transform="translate(296 60) scale(0.95)"/>
+ <use href="#deer" transform="translate(392 46) scale(1)"/>
+ <circle cx="435" cy="28" r="3.2" fill="#ff4a3d" stroke="none"/>
+ <circle cx="435" cy="28" r="7" fill="#ff4a3d" opacity=".35" stroke="none"/>
+ <g fill="#fff" stroke="none" opacity=".85"><circle cx="2" cy="74" r="2"/><circle cx="-14" cy="66" r="1.5"/><circle cx="-30" cy="76" r="1.2"/></g>
 </svg>`;
 
 /** Plekken (in % van het B&S-vak) die op de letters liggen: daar kan een lensflits oplichten. */
@@ -794,7 +808,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=96';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=97';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
