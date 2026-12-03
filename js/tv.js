@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=107';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=107';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=107';
+} from './common.js?v=108';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=108';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=108';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=107';
+} from './scoring.js?v=108';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -477,6 +477,7 @@ function renderWelcome() {
     heroLayout(),
     globePhotos(),
     snowLayer(),
+    shootingStars(),
     sleighLayer(),
     titleSnow(),
     h('button', { class: 'welcome-tap', 'aria-label': 'Verder naar de kamercode', onclick: go },
@@ -756,8 +757,95 @@ function runTitleSnow(c, stage, targets) {
 }
 
 /**
+ * Af en toe (± elke 35–75 s) schiet er links in beeld een vallende ster in een lange baan schuin door de nachtlucht, met een glinsterend
+ * staartje en een heel zacht "ting". Wacht even als de kerstman vliegt of de titel verstuift.
+ */
+function shootingStars() {
+  const c = h('canvas', { class: 'shooting-stars', 'aria-hidden': 'true' });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return c;
+  let shown = false;
+  const go = () => {
+    if (!c.isConnected) { if (shown) return; setTimeout(go, 500); return; }
+    if (!shown) { shown = true; setTimeout(go, 18000 + Math.random() * 6000); return; }
+    const stage = c.parentElement;
+    if (document.hidden || stage.querySelector('.sleigh-fly') || stage.classList.contains('title-snowing')) { setTimeout(go, 4000); return; }
+    shootStar(c);
+    setTimeout(go, 35000 + Math.random() * 40000);
+  };
+  go();
+  return c;
+}
+
+function shootStar(c) {
+  const W = c.clientWidth, H = c.clientHeight;
+  if (!W || !H) return;
+  const d = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = Math.round(W * d); c.height = Math.round(H * d);
+  const ctx = c.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0);
+  const left = Math.random() < 0.5;                       // naar links of naar rechts omlaag
+  const ang = (18 + Math.random() * 16) * Math.PI / 180;  // 18–34° omlaag
+  const dist = W * (0.3 + Math.random() * 0.1);           // lange baan
+  // links in beeld, in de donkere lucht naast de sneeuwbol
+  const x0 = W * (left ? 0.3 + Math.random() * 0.1 : 0.02 + Math.random() * 0.08);
+  const y0 = H * (0.03 + Math.random() * 0.14);
+  const dx = Math.cos(ang) * (left ? -1 : 1), dy = Math.sin(ang);
+  const tail = W * 0.11, DUR = 1400 + Math.random() * 400;
+  const sparks = [];
+  // zacht ting, als een sterretje dat valt
+  try {
+    const ac = fxAudio();
+    if (ac?.state === 'running') {
+      const t = ac.currentTime + 0.05;
+      [[6272, 0], [4699, 0.09], [3951, 0.2]].forEach(([f, dt], i) => {
+        const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+        const g = ac.createGain(); const p = ac.createStereoPanner ? ac.createStereoPanner() : null;
+        g.gain.setValueAtTime(0.0001, t + dt); g.gain.exponentialRampToValueAtTime(0.03 - i * 0.006, t + dt + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dt + 0.9);
+        o.connect(g);
+        if (p) { p.pan.value = (x0 / W) * 1.4 - 0.7; g.connect(p); p.connect(ac.destination); } else g.connect(ac.destination);
+        o.start(t + dt); o.stop(t + dt + 1);
+      });
+    }
+  } catch { /* geen geluid */ }
+  let t0 = 0, last = 0;
+  const frame = (now) => {
+    if (!c.isConnected) return;
+    if (!t0) { t0 = now; last = now; }
+    const t = now - t0, dt = Math.min(50, now - last); last = now;
+    ctx.clearRect(0, 0, W, H);
+    const u = Math.min(1, t / DUR);
+    const e = 1 - Math.pow(1 - u, 2);                 // snel, dan iets afremmend
+    const hx = x0 + dx * dist * e, hy = y0 + dy * dist * e;
+    const fade = u < 0.12 ? u / 0.12 : u > 0.7 ? Math.max(0, 1 - (u - 0.7) / 0.3) : 1;
+    if (u < 1) {
+      // staart
+      const len = tail * (0.4 + 0.6 * Math.min(1, u * 3)) * (0.5 + 0.5 * fade);
+      const g = ctx.createLinearGradient(hx, hy, hx - dx * len, hy - dy * len);
+      g.addColorStop(0, `rgba(255,255,255,${0.9 * fade})`); g.addColorStop(0.3, `rgba(220,235,255,${0.45 * fade})`); g.addColorStop(1, 'rgba(200,220,255,0)');
+      ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx - dx * len, hy - dy * len); ctx.stroke();
+      // kop met gloed
+      const r = ctx.createRadialGradient(hx, hy, 0, hx, hy, 7);
+      r.addColorStop(0, `rgba(255,255,255,${fade})`); r.addColorStop(0.35, `rgba(235,242,255,${0.5 * fade})`); r.addColorStop(1, 'rgba(220,230,255,0)');
+      ctx.fillStyle = r; ctx.beginPath(); ctx.arc(hx, hy, 7, 0, 6.2832); ctx.fill();
+      // glinsters die achterblijven
+      if (Math.random() < dt / 22) sparks.push({ x: hx - dx * Math.random() * 10, y: hy - dy * Math.random() * 10, vy: 6 + Math.random() * 14, a: 0.9 * fade, l: 500 + Math.random() * 500, b: 0 });
+    }
+    for (const s of sparks) {
+      s.b += dt; s.y += s.vy * dt / 1000;
+      const al = s.a * (1 - s.b / s.l); if (al <= 0) continue;
+      ctx.globalAlpha = al; ctx.fillStyle = '#fff';
+      ctx.fillRect(s.x - 0.8, s.y - 0.8, 1.6, 1.6);
+      ctx.globalAlpha = 1;
+    }
+    if (u >= 1 && sparks.every((s) => s.b >= s.l)) { ctx.clearRect(0, 0, W, H); c.width = c.height = 0; return; }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+/**
  * Af en toe vliegt de kerstman met zijn slee en rendieren door de lucht (achter de naam).
- * Eerste na ± 8 s, daarna elke 20–40 s; stopt vanzelf zodra het scherm weg is.
+ * Eerste na ± 8 s, daarna om de 1 à 1⅔ minuut; soms ver weg, soms dichterbij. Stopt vanzelf zodra het scherm weg is.
  */
 function sleighLayer() {
   const box = h('div', { class: 'sleigh-layer', 'aria-hidden': 'true' });
@@ -769,12 +857,13 @@ function sleighLayer() {
     // Nooit twee tegelijk: in een achtergrondtabblad staan animaties stil terwijl de timer doorloopt.
     if (document.hidden || box.querySelector('.sleigh-fly')) { setTimeout(fly, 3000); return; }
     const g = document.createElement('div');
-    g.className = `sleigh-fly ${Math.random() < 0.5 ? 'from-right' : ''}`;
+    // ongeveer 4 op de 10 keer veel verder weg (kleiner, donkerder, waziger, trager), anders zoals altijd
+    g.className = `sleigh-fly${Math.random() < 0.5 ? ' from-right' : ''}${Math.random() < 0.4 ? ' far' : ''}`;
     g.style.top = `${0.5 + Math.random() * 2.5}%`;  // helemaal bovenin, boven de naam langs
     g.innerHTML = SLEIGH_SVG;
     g.addEventListener('animationend', (e) => { if (e.target === g) g.remove(); });
     box.append(g);
-    setTimeout(fly, 20000 + Math.random() * 20000);
+    setTimeout(fly, 60000 + Math.random() * 40000);  // om de 1 à 1⅔ minuut
   };
   fly();
   return box;
@@ -1084,7 +1173,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=107';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=108';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
