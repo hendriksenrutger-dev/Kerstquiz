@@ -1373,10 +1373,12 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 .deck-video.video-show.video-full { border: 0; border-radius: 0; }
 
 /* Grap bij de uitslag: nep-betaling van een verzonnen bank (lichte bank-app-stijl) */
-.kb-page { position: fixed; inset: 0; max-width: none; overflow-y: auto; z-index: 50;
+/* Gewone pagina (geen vast, scrollend vlak): Safari op de iPhone tekende daarin na de melding alleen wit. */
+body:has(.kb-page) { background: #f3f4f7; }
+.kb-page { position: relative; max-width: none; min-height: 100vh; min-height: 100dvh;
   background: #f3f4f7; color: #16181d; font-family: Roboto, 'Segoe UI', system-ui, -apple-system, sans-serif; }
-.kb-page > * { width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; }
-.kb-notif { position: fixed; left: 10px; right: 10px; top: 10px; z-index: 5; width: auto; max-width: 540px; margin: 0 auto;
+.kb-page > * { flex: none; width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; }
+.kb-notif { position: fixed; left: 10px; right: 10px; top: max(10px, env(safe-area-inset-top)); z-index: 60; width: auto; max-width: 540px; margin: 0 auto;
   background: rgba(250, 250, 252, .97); border-radius: 22px; padding: 12px 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .22);
   display: flex; gap: 12px; align-items: flex-start; transform: translateY(-140%); transition: transform .45s cubic-bezier(.2, .9, .3, 1.15); }
 .kb-notif.show { transform: none; }
