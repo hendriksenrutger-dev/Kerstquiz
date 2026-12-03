@@ -1095,7 +1095,7 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 .sleigh-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
 .sleigh-fly { position: absolute; left: 0; width: max(280px, 36cqw); animation: sleigh-cross 13s linear forwards; }
 .sleigh-fly.from-right { animation-name: sleigh-cross-back; }
-.sleigh-fly svg { display: block; width: 100%; height: auto; animation: sleigh-bob 1.8s ease-in-out infinite alternate; filter: drop-shadow(0 0 10px rgba(255, 236, 190, .55)); }
+.sleigh-fly svg { display: block; width: 100%; height: auto; animation: sleigh-bob 1.8s ease-in-out infinite alternate; filter: drop-shadow(0 0 3px rgba(255, 245, 220, .9)) drop-shadow(0 0 14px rgba(255, 236, 190, .45)); }
 @keyframes sleigh-cross {
   0% { transform: translate(-40cqw, 4cqh); opacity: 0; }
   8% { opacity: 1; } 92% { opacity: 1; }
