@@ -525,7 +525,7 @@ function snowLayer() {
 /**
  * Om de 1,5 minuut verstuift de titel (B&S en Kerstquiz) tot sneeuw: een windvlaag waait van links
  * naar rechts, de letters vallen uiteen in vlokjes die wegwaaien. Na een korte pauze waait de sneeuw
- * terug, vormt de letters en verschijnen ze weer. Bij het wegwaaien klinkt een windvlaag, bij het terugkomen klingelen buisklokjes. Stopt vanzelf zodra het scherm weg is.
+ * terug, vormt de letters en verschijnen ze weer. Bij het wegwaaien klinkt een windvlaag, bij het terugkomen klinkt een zacht hoog tingeling, als sterrenstof. Stopt vanzelf zodra het scherm weg is.
  */
 function titleSnow() {
   const c = h('canvas', { class: 'title-snow', 'aria-hidden': 'true' });
@@ -587,32 +587,40 @@ function windGust(ac, dest, t0, dur, { gain = 0.5, panFrom = -0.8, panTo = 0.8, 
   src.start(t0); src.stop(end + 0.2);
 }
 
-/** Buisklokje: heldere aanslag met de (niet-harmonische) boventonen van een klokbuis, lang en zacht naklinkend. */
-function chime(ac, dest, t0, freq, { gain = 0.12, pan = 0 } = {}) {
-  const out = ac.createGain(); out.gain.value = gain;
-  const p = ac.createStereoPanner ? ac.createStereoPanner() : null;
-  if (p) { p.pan.value = pan; out.connect(p); p.connect(dest); } else out.connect(dest);
-  // verhoudingen van de boventonen van een buis/staaf, met hun sterkte en uitklinktijd
-  for (const [ratio, amp, decay] of [[1, 1, 4.2], [2.756, 0.5, 2.6], [5.404, 0.28, 1.4], [8.933, 0.12, 0.7]]) {
-    const f = freq * ratio; if (f > 16000) continue;
-    const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f * (1 + (Math.random() - 0.5) * 0.002);
-    const g = ac.createGain();
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(amp, t0 + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
-    o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + decay + 0.05);
+/** Sterrenstof: een opdwarrelend loopje van piepkleine hoge tingeltjes met een glinsterende staart, in galm. */
+function stardust(ac, dest, t0, { gain = 1 } = {}) {
+  const master = ac.createGain(); master.gain.value = gain; master.connect(dest);
+  // galm: kort, luchtig
+  const len = Math.floor(ac.sampleRate * 2.6), ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+  const verb = ac.createConvolver(); verb.buffer = ir;
+  const wet = ac.createGain(); wet.gain.value = 0.55; verb.connect(wet); wet.connect(master);
+  const dry = ac.createGain(); dry.gain.value = 0.6; dry.connect(master);
+  const ting = (t, f, g, pan) => {
+    const p = ac.createStereoPanner ? ac.createStereoPanner() : null;
+    const out = ac.createGain(); out.gain.value = g;
+    if (p) { p.pan.value = pan; out.connect(p); p.connect(dry); p.connect(verb); } else { out.connect(dry); out.connect(verb); }
+    for (const [r, a, dec] of [[1, 1, 0.7], [1.003, 0.6, 0.9], [2.76, 0.18, 0.25]]) {  // twee bijna gelijke tonen geven glinstering
+      const fr = f * r; if (fr > 14000) continue;
+      const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = fr;
+      const e = ac.createGain();
+      e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(a, t + 0.002); e.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      o.connect(e); e.connect(out); o.start(t); o.stop(t + dec + 0.05);
+    }
+  };
+  const scale = [4699, 5274, 5920, 7040, 7902, 9398, 10548];  // hoog beginnen, nog hoger eindigen
+  // opdwarrelend loopje
+  const n = 22;
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1);
+    const k = Math.min(scale.length - 1, Math.round(u * (scale.length - 1) + (Math.random() - 0.5) * 2));
+    ting(t0 + 2.2 * Math.pow(u, 0.9) + Math.random() * 0.04, scale[Math.max(0, k)], 0.03 * (0.6 + 0.4 * Math.sin(Math.PI * (0.2 + 0.8 * u))), -0.6 + 1.2 * u);
   }
-}
-
-/** Zacht klingelen van buisklokken: een loopje van laag naar hoog en van links naar rechts. */
-function chimeRun(ac, dest, t0) {
-  const notes = [587.3, 659.3, 740, 880, 987.8, 1174.7, 1318.5, 1480];  // D-groot pentatonisch
-  notes.forEach((f, i) => {
-    const t = t0 + i * 0.17 + Math.random() * 0.05;
-    chime(ac, dest, t, f, { gain: 0.11 - i * 0.006, pan: -0.7 + (1.4 * i) / (notes.length - 1) });
-  });
-  // en nog een paar zachte natikkers, zoals een windorgel dat uitschommelt
-  [1174.7, 880, 1480].forEach((f, i) => chime(ac, dest, t0 + 1.6 + i * 0.32 + Math.random() * 0.1, f, { gain: 0.045, pan: 0.2 + i * 0.2 }));
+  // glinsterende staart
+  for (let i = 0; i < 14; i++) {
+    const u = i / 13;
+    ting(t0 + 2.2 + u * 2.6 + Math.random() * 0.15, scale[Math.floor(Math.random() * scale.length)], 0.018 * (1 - u * 0.8), -0.3 + Math.random() * 1.0);
+  }
 }
 
 /** Sneeuwvlokje als kleine zachte stip (één keer getekend, daarna snel te kopiëren). */
@@ -689,7 +697,7 @@ function runTitleSnow(c, stage, targets) {
     };
     const unmask = () => { for (const { el } of boxes) { el.style.webkitMaskImage = ''; el.style.maskImage = ''; } };
     const OUT = 4200, GAP = 2000, IN = 3400;
-    // Geluid: windvlaag bij het wegwaaien (lang naklinkend), buisklokjes bij het terugkomen
+    // Geluid: windvlaag bij het wegwaaien (lang naklinkend), sterrenstof-tingeling bij het terugkomen
     const ac = fxAudio();
     const tStart = performance.now();
     const blow = () => {
@@ -697,8 +705,8 @@ function runTitleSnow(c, stage, targets) {
       const late = (performance.now() - tStart) / 1000;
       try {
         if (late < 1) windGust(ac, ac.destination, ac.currentTime + 0.05, 4.4 - late, { gain: 0.75, panFrom: -0.8, panTo: 0.8, tail: 2 });
-        // bij het weer verschijnen van de letters: zacht klingelen van buisklokken
-        chimeRun(ac, ac.destination, ac.currentTime + Math.max(0.05, (OUT + GAP + 900) / 1000 - late));
+        // bij het weer verschijnen van de letters: zacht hoog tingeling, als sterrenstof
+        stardust(ac, ac.destination, ac.currentTime + Math.max(0.05, (OUT + GAP + 900) / 1000 - late), { gain: 3 });
       } catch { /* geen geluid */ }
     };
     if (ac?.state === 'running') blow(); else ac?.resume?.().then(blow).catch(() => {});
