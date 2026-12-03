@@ -475,13 +475,13 @@ function renderWelcome() {
   };
   mount(stage('screen-hero welcome',
     heroLayout(),
-    globePhotos(),
-    snowLayer(),
-    shootingStars(),
-    sleighLayer(),
-    titleSnow(),
+    safeFx(globePhotos),
+    safeFx(snowLayer),
+    safeFx(shootingStars),
+    safeFx(sleighLayer),
+    safeFx(titleSnow),
     h('button', { class: 'welcome-tap', 'aria-label': 'Verder naar de kamercode', onclick: go },
-      h('div', { class: 'welcome-brand' }, sparkleBs(h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'))), brandTitle('brand-welcome'), ornament()))));
+      h('div', { class: 'welcome-brand' }, withSparkles(h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'))), brandTitle('brand-welcome'), ornament()))));
   // Alleen de naam in beeld: geen menu, geen knoppen. Na de tik verschijnt het menu weer (wachtruimte).
 }
 
@@ -640,7 +640,17 @@ function snowSprite() {
 }
 
 function runTitleSnow(c, stage, targets) {
-  return new Promise((done) => {
+  return new Promise((resolve) => {
+    let finished = false;
+    const done = () => { if (!finished) { finished = true; resolve(); } };
+    // Noodstop: bij een fout de letters altijd weer tonen, het canvas leegmaken en het effect overslaan
+    const bail = (e) => {
+      console.warn('Titel-sneeuw overgeslagen:', e);
+      for (const el of targets) { el.style.webkitMaskImage = ''; el.style.maskImage = ''; }
+      try { c.width = c.height = 0; } catch { /* */ }
+      done();
+    };
+    try {
     const sr = stage.getBoundingClientRect();
     const W = Math.round(sr.width), H = Math.round(sr.height);
     // 1. Vorm van de letters bepalen: tekst onzichtbaar natekenen in hetzelfde lettertype op dezelfde plek
@@ -715,7 +725,8 @@ function runTitleSnow(c, stage, targets) {
     if (ac?.state === 'running') blow(); else ac?.resume?.().then(blow).catch(() => {});
     const ease = (u) => 1 - Math.pow(1 - u, 3);
     let t0 = 0;
-    const frame = (now) => {
+    const frame = (now) => { try { stepFrame(now); } catch (e) { bail(e); } };
+    const stepFrame = (now) => {
       if (!c.isConnected) { unmask(); done(); return; }
       if (!t0) t0 = now;
       const t = now - t0;
@@ -755,6 +766,7 @@ function runTitleSnow(c, stage, targets) {
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
+    } catch (e) { bail(e); }
   });
 }
 
@@ -1395,8 +1407,8 @@ function renderQuestion() {
   );
 
   mount(stage('screen-plain', bgLayer(i, Boolean(photo)),
-    snowLayer({ cls: 'snow q-snow', density: 28000, speed: 0.6, alpha: 0.55 }),  // dunne sneeuw achter de vraag
-    view, frostLayer()));
+    safeFx(() => snowLayer({ cls: 'snow q-snow', density: 28000, speed: 0.6, alpha: 0.55 })),  // dunne sneeuw achter de vraag
+    view, safeFx(frostLayer)));
   fitQuestion();
   updateTimer();
 
@@ -1846,7 +1858,7 @@ async function renderReveal() {
   );
   mount(stage('screen-plain', bgLayer(i, Boolean(photo)), view));
   fitQuestion();
-  shineCorrect();
+  safeFx(shineCorrect);
 }
 
 /**
@@ -2023,19 +2035,34 @@ function updateTimer() {
   }
   const total = g.status === 'schifting' ? (g.tiebreak_names || []).length : state.players.length;
   const everyone = total > 0 && state.answered >= total;
-  // IJsbloemen groeien in de laatste 10 seconden vanuit de hoeken (stoppen als iedereen al heeft geantwoord)
-  const frost = document.querySelector('.stage .frost');
-  if (frost) {
-    const f = everyone ? 0 : Math.max(0, Math.min(1, (10 - secondsLeft(g, q)) / 10));
-    frost.style.setProperty('--frost', f.toFixed(3));
-  }
-  // Iedereen heeft geantwoord: één keer per vraag een gouden fonkeling met sterrenstof-tingeling
-  const key = `${g.status}:${g.status === 'schifting' ? g.tiebreak_index ?? '' : g.current_question_id}`;
-  if (everyone && state.everyoneFor !== key) { state.everyoneFor = key; celebrateAnswered(); }
   // Proefmodus (testspelers): altijd meteen door kunnen naar het volgende scherm
   const proef = testPlayers(g.id).length > 0;
   const btn = document.getElementById('next-btn');
   if (btn) btn.disabled = state.busy || !(left <= 0 || everyone || proef);
+  // Effecten pas ná de knop, elk met een veiligheidsnet: een fout in een effect mag de bediening nooit blokkeren.
+  // IJsbloemen groeien in de laatste 10 seconden vanuit de hoeken (stoppen als iedereen al heeft geantwoord)
+  safeFx(() => {
+    const frost = document.querySelector('.stage .frost');
+    if (!frost) return;
+    const f = everyone ? 0 : Math.max(0, Math.min(1, (10 - secondsLeft(g, q)) / 10));
+    frost.style.setProperty('--frost', (Number.isFinite(f) ? f : 0).toFixed(3));
+  });
+  // Iedereen heeft geantwoord: één keer per vraag een gouden fonkeling met sterrenstof-tingeling
+  const key = `${g.status}:${g.status === 'schifting' ? g.tiebreak_index ?? '' : g.current_question_id}`;
+  if (everyone && state.everyoneFor !== key) { state.everyoneFor = key; safeFx(celebrateAnswered); }
+}
+
+/**
+ * Veiligheidsnet voor effecten: voert `make` uit; gaat er iets mis, dan valt alleen dat effect weg
+ * (er komt `fallback` voor in de plaats) en werkt de quiz gewoon door.
+ */
+function safeFx(make, fallback = null) {
+  try { return make() ?? fallback; } catch (e) { console.warn('Effect overgeslagen:', e); return fallback; }
+}
+
+/** B&S met fonkelingen; lukt dat niet, dan gewoon B&S zonder fonkelingen. */
+function withSparkles(el) {
+  return safeFx(() => sparkleBs(el), el);
 }
 
 // ---------------------------------------------------------------- effecten op het vraag- en antwoordscherm
