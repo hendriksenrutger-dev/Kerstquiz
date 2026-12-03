@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=95';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=95';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=95';
+} from './common.js?v=96';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=96';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=96';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=95';
+} from './scoring.js?v=96';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -478,7 +478,7 @@ function renderWelcome() {
     snowLayer(),
     sleighLayer(),
     h('button', { class: 'welcome-tap', 'aria-label': 'Verder naar de kamercode', onclick: go },
-      h('div', { class: 'welcome-brand' }, h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'), [1, 2, 3, 4, 5].map((k) => h('span', { class: `bs-flare f${k}` }))), brandTitle('brand-welcome'), ornament()))));
+      h('div', { class: 'welcome-brand' }, sparkleBs(h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'))), brandTitle('brand-welcome'), ornament()))));
   // Alleen de naam in beeld: geen menu, geen knoppen. Na de tik verschijnt het menu weer (wachtruimte).
 }
 
@@ -571,6 +571,40 @@ const SLEIGH_SVG = `<svg viewBox="0 0 320 100" xmlns="http://www.w3.org/2000/svg
     <circle cx="70" cy="62" r="2"/><circle cx="50" cy="56" r="1.5"/><circle cx="32" cy="64" r="1.2"/><circle cx="14" cy="58" r="1"/>
   </g>
 </svg>`;
+
+/** Plekken (in % van het B&S-vak) die op de letters liggen: daar kan een lensflits oplichten. */
+const BS_SPOTS = [[20, 24], [34, 30], [26, 50], [36, 62], [12, 74], [22, 80], [49, 46], [52, 30], [55, 68],
+  [84, 22], [90, 18], [75, 45], [82, 62], [70, 78]];
+
+/**
+ * Fonkeling op "B&S": op willekeurige momenten (0,25–1,1 s ertussen) een lensflits op een
+ * willekeurige plek op de letters, met wisselende grootte en duur. Stopt als het scherm weg is.
+ */
+function sparkleBs(box) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return box;
+  let shown = false;
+  let last = -1;
+  const tick = () => {
+    if (!box.isConnected) { if (shown) return; setTimeout(tick, 300); return; }
+    shown = true;
+    let k;
+    do { k = Math.floor(Math.random() * BS_SPOTS.length); } while (k === last);
+    last = k;
+    const [x, y] = BS_SPOTS[k];
+    const f = document.createElement('span');
+    f.className = 'bs-flare';
+    f.style.left = `${x + (Math.random() * 6 - 3)}%`;
+    f.style.top = `${y + (Math.random() * 6 - 3)}%`;
+    f.style.setProperty('--s', (0.5 + Math.random() * 0.9).toFixed(2));
+    f.style.setProperty('--r', `${Math.round(Math.random() * 40)}deg`);
+    f.style.animationDuration = `${(0.5 + Math.random() * 0.7).toFixed(2)}s`;
+    f.addEventListener('animationend', () => f.remove());
+    box.append(f);
+    setTimeout(tick, 250 + Math.random() * 850);
+  };
+  tick();
+  return box;
+}
 
 function renderLobby() {
   if (state.welcome) return renderWelcome();
@@ -760,7 +794,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=95';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=96';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
