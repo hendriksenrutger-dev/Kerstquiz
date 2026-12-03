@@ -1108,22 +1108,23 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 }
 /* Kerstman met slee en rendieren die af en toe door de lucht vliegt */
 .sleigh-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
-.sleigh-fly { position: absolute; left: 0; width: max(280px, 36cqw); animation: sleigh-cross 13s linear forwards; }
+.sleigh-fly { position: absolute; left: 0; width: max(260px, 32cqw); animation: sleigh-cross 17s linear forwards; }
 .sleigh-fly.from-right { animation-name: sleigh-cross-back; }
-.sleigh-fly svg { display: block; width: 100%; height: auto; animation: sleigh-bob 1.8s ease-in-out infinite alternate; filter: drop-shadow(0 0 3px rgba(255, 245, 220, .9)) drop-shadow(0 0 14px rgba(255, 236, 190, .45)); }
+.sleigh-fly svg { display: block; width: 100%; height: auto; animation: sleigh-bob 3.4s ease-in-out infinite alternate; filter: drop-shadow(0 0 3px rgba(255, 245, 220, .9)) drop-shadow(0 0 14px rgba(255, 236, 190, .45)); }
+/* Rechte baan, constante snelheid */
 @keyframes sleigh-cross {
-  0% { transform: translate(-40cqw, 4cqh); opacity: 0; }
-  8% { opacity: 1; } 92% { opacity: 1; }
-  100% { transform: translate(110cqw, -6cqh); opacity: 0; }
+  0% { transform: translateX(-36cqw); opacity: 0; }
+  6% { opacity: 1; } 94% { opacity: 1; }
+  100% { transform: translateX(104cqw); opacity: 0; }
 }
 @keyframes sleigh-cross-back {
-  0% { transform: translate(110cqw, 4cqh) scaleX(-1); opacity: 0; }
-  8% { opacity: 1; } 92% { opacity: 1; }
-  100% { transform: translate(-40cqw, -6cqh) scaleX(-1); opacity: 0; }
+  0% { transform: translateX(104cqw) scaleX(-1); opacity: 0; }
+  6% { opacity: 1; } 94% { opacity: 1; }
+  100% { transform: translateX(-36cqw) scaleX(-1); opacity: 0; }
 }
 @keyframes sleigh-bob {
-  from { transform: translateY(-1cqh) rotate(-2deg); }
-  to { transform: translateY(1cqh) rotate(2deg); }
+  from { transform: translateY(-.3cqh); }
+  to { transform: translateY(.3cqh); }
 }
 .welcome-tap {
   position: absolute; inset: 0; z-index: 1; border: 0; padding: 0; margin: 0; background: none; cursor: pointer;
