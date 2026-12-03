@@ -2,9 +2,9 @@
 import {
   sb, h, mount, toast, load, save, LETTERS, syncClock, secondsLeft,
   fetchQuestions, fetchGame, errorText, liveSync, brandTitle, inScarePhase,
-} from './common.js?v=110';
-import { parseNumber, formatNumber } from './scoring.js?v=110';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=110';
+} from './common.js?v=111';
+import { parseNumber, formatNumber } from './scoring.js?v=111';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=111';
 
 const PLAYER_KEY = 'kerstquiz_speler';
 
@@ -25,6 +25,7 @@ export async function startSpeler(params) {
   prepareScareAudio([{ scare_after: 1 }]);
   document.body.className = 'phone';
   if (params.get('voorbeeld')) return startPreview(params.get('voorbeeld'));
+  if (params.has('grap')) return startPrankPreview();
   const code = (params.get('code') || '').toUpperCase().trim();
   const stored = load(PLAYER_KEY);
 
@@ -144,7 +145,7 @@ async function render() {
     }
   }
   const timeUp = q ? secondsLeft(g, q) <= 0 : false;
-  const key = `${g.status}|${g.current_question_id}|${g.question_started_at}|${timeUp}|${g.photo_url || ''}|${g.video_url || ''}|${q ? inScarePhase(g, q) : ''}|${(g.tiebreak_names || []).join(',')}|${JSON.stringify(g.winners || null)}`;
+  const key = `${g.status}|${g.current_question_id}|${g.question_started_at}|${timeUp}|${g.photo_url || ''}|${g.video_url || ''}|${q ? inScarePhase(g, q) : ''}|${(g.tiebreak_names || []).join(',')}|${JSON.stringify(g.winners || null)}|${g.prank ? 1 : 0}|${prankClosed() ? 1 : 0}`;
   if (key === state.screen) return;
   state.screen = key;
   state.timeUp = timeUp;
@@ -156,6 +157,9 @@ async function render() {
   if (['final', 'tree'].includes(g.status)) {
     const win = myWin();
     if (win) return renderWinner(win.place);
+    // Grap (aan te zetten in Beheer): wie niet in de top 3 staat, krijgt een nep-betaling te zien.
+    if (g.prank && Array.isArray(g.winners) && g.winners.length && !prankClosed()) return renderPrank();
+    if (g.prank && Array.isArray(g.winners) && g.winners.length) return renderLookUp('🎄', 'Bedankt voor het meedoen! Kijk naar het grote scherm');
   }
   if (asking && q) {
     const startedAt = g.question_started_at;
@@ -506,6 +510,64 @@ function renderWinner(place) {
       h('p', { class: 'lead' }, 'Gefeliciteerd! Kijk naar het grote scherm.'),
     ),
   ));
+}
+
+// ---------------------------------------------------------------- grap bij de uitslag
+
+const PRANK_KEY = 'kerstquiz_grap';  // spel-id waarvoor de grap al is weggeklikt
+const prankClosed = () => !state.preview && state.game?.id != null && load(PRANK_KEY) === state.game.id;
+
+/** Nep-betalingsbewijs van een verzonnen bank. Alleen tekst, geen invoervelden of links. */
+function renderPrank() {
+  const name = state.player?.name || '';
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const hash = [...name.toLowerCase()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9000, 7);
+  const trx = `KQ-${now.getFullYear()}-${pad(now.getMonth() + 1)}${pad(now.getDate())}-${String(1000 + hash).padStart(4, '0')}`;
+  const row = (k, ...v) => h('div', { class: 'kb-row' }, h('span', { class: 'kb-k' }, k), h('span', { class: 'kb-v' }, ...v));
+  const close = () => {
+    if (!state.preview) save(PRANK_KEY, state.game.id);
+    state.screen = '';
+    if (state.preview) return renderLookUp('🎄', 'Bedankt voor het meedoen! Kijk naar het grote scherm');
+    render();
+  };
+  const notif = h('div', { class: 'kb-notif', role: 'status', onclick: (e) => e.currentTarget.classList.remove('show') },
+    h('div', { class: 'kb-ic', 'aria-hidden': 'true' }, 'K'),
+    h('div', {},
+      h('div', { class: 'kb-nt' }, 'Kerstbank · nu'),
+      h('b', {}, 'Betaling van € 19,95 geslaagd'),
+      h('p', {}, 'Aan RH Kerstfonds. Bedankt voor je financiële bijdrage!')));
+  mount(h('div', { class: 'phone-page kb-page' },
+    notif,
+    h('div', { class: 'kb-bar' }, h('button', { class: 'kb-x', type: 'button', 'aria-label': 'Sluiten', onclick: close }, '✕'), h('span', {}, 'Betaling')),
+    h('div', { class: 'kb-hero' },
+      h('div', { class: 'kb-check', 'aria-hidden': 'true' }, h('div', {}, '✓')),
+      h('p', { class: 'kb-status' }, 'Betaling geslaagd'),
+      h('p', { class: 'kb-amount' }, '€ 19,95'),
+      h('p', { class: 'kb-to' }, 'aan RH Kerstfonds')),
+    h('div', { class: 'kb-list' },
+      row('Omschrijving', 'Helaas, niet gewonnen. Bedankt voor je financiële bijdrage aan mijn kerst 🎄'),
+      row('Begunstigde', 'RH Kerstfonds', h('br'), h('span', { class: 'kb-sub' }, 'NL00 KRST 0000 2512 25')),
+      row('Betaald met', h('span', { class: 'kb-card' }, h('span', { class: 'kb-mini', 'aria-hidden': 'true' }), `Pas •••• 2512 · ${name}`)),
+      row('Datum', `vandaag, ${pad(now.getHours())}:${pad(now.getMinutes())}`),
+      row('Transactie', trx)),
+    h('p', { class: 'kb-note' }, '📵 ', h('strong', {}, 'Scan nooit zomaar een QR-code.')),
+    h('div', { class: 'kb-btns' }, h('button', { class: 'kb-btn', type: 'button', onclick: close }, 'Klaar')),
+  ));
+  // melding schuift van boven in, met een trilling (Android); na 7 s weer weg
+  setTimeout(() => {
+    notif.classList.add('show');
+    try { navigator.vibrate?.([70, 90, 70]); } catch { /* geen trilfunctie */ }
+  }, 700);
+  setTimeout(() => notif.classList.remove('show'), 7700);
+}
+
+/** Voorbeeld vanuit beheer (#speler?grap): de grap zonder spel, met de naam van deze telefoon. */
+function startPrankPreview() {
+  state.preview = true;
+  state.player = { id: null, name: load(PLAYER_KEY)?.name || 'Sanne de Vries', code: '' };
+  state.game = { status: 'final', winners: [], prank: true };
+  renderPrank();
 }
 
 // ---------------------------------------------------------------- voorbeeld (vanuit beheer)
