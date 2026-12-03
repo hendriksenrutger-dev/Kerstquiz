@@ -526,7 +526,7 @@ function snowLayer() {
 /**
  * Om de 1,5 minuut verstuift de titel (B&S en Kerstquiz) tot sneeuw: een windvlaag waait van links
  * naar rechts, de letters vallen uiteen in vlokjes die wegwaaien. Na een korte pauze waait de sneeuw
- * terug, vormt de letters en verschijnen ze weer. Bij het wegwaaien klinkt een windvlaag, bij het terugkomen klinkt een zacht hoog tingeling, als sterrenstof. Stopt vanzelf zodra het scherm weg is.
+ * terug, vormt de letters en verschijnen ze weer. Terwijl de titel weg is, verschijnt er een foto in de sneeuwbol. Bij het wegwaaien klinkt een windvlaag, bij het terugkomen klinkt een zacht hoog tingeling, als sterrenstof. Stopt vanzelf zodra het scherm weg is.
  */
 function titleSnow() {
   const c = h('canvas', { class: 'title-snow', 'aria-hidden': 'true' });
@@ -541,6 +541,8 @@ function titleSnow() {
     const targets = [stage.querySelector('.welcome-bs .bs-text'), stage.querySelector('.brand-welcome .brand-script')].filter(Boolean);
     if (!targets.length) { later(); return; }
     stage.classList.add('title-snowing');  // fonkelingen even uit zolang de letters weg zijn
+    // foto in de sneeuwbol, op zijn helderst als de titel helemaal weg is
+    setTimeout(() => stage.querySelector('.globe-photos')?.dispatchEvent(new Event('show-photo')), 3400);
     runTitleSnow(c, stage, targets).then(() => { stage.classList.remove('title-snowing'); later(); });
   };
   go();
@@ -934,16 +936,31 @@ function globePhotos() {
   let urls = [];
   let shown = false;
   let order = [];
+  let timer = 0;
   const next = () => {
-    if (!box.isConnected) { if (shown) return; setTimeout(next, 300); return; }
+    if (!box.isConnected) { if (shown) return; timer = setTimeout(next, 300); return; }
     if (!shown) { shown = true; place(); window.addEventListener('resize', place); }
     if (!urls.length) return;
     if (!order.length) order = [...urls].sort(() => Math.random() - 0.5);  // elke ronde een andere volgorde
     const img = h('img', { class: 'globe-photo', alt: '', src: order.pop() });
     img.addEventListener('animationend', () => img.remove());
     box.append(img);
-    setTimeout(next, 20000);  // 8 s in beeld, daarna ± 12 s niets
+    timer = setTimeout(next, 20000);  // 8 s in beeld, daarna ± 12 s niets
   };
+  // Op verzoek (als de titel verstuift) meteen een foto: een foto die al in beeld is dooft eerst zacht uit
+  box.addEventListener('show-photo', () => {
+    if (!shown || !urls.length || !box.isConnected) return;
+    clearTimeout(timer);
+    for (const old of box.querySelectorAll('.globe-photo')) {
+      old.style.opacity = getComputedStyle(old).opacity;
+      old.style.animation = 'none';
+      void old.offsetWidth;
+      old.style.transition = 'opacity .8s ease';
+      old.style.opacity = '0';
+      setTimeout(() => old.remove(), 900);
+    }
+    next();
+  });
   sb.storage.from('fotos').createSignedUrls(paths, SIGNED_URL_SECONDS).then(({ data }) => {
     urls = (data || []).map((r) => r.signedUrl).filter(Boolean);
     setTimeout(next, 1500);
