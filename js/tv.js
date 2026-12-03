@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=108';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=108';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=108';
+} from './common.js?v=109';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=109';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=109';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=108';
+} from './scoring.js?v=109';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -526,7 +526,7 @@ function snowLayer() {
 /**
  * Om de 1,5 minuut verstuift de titel (B&S en Kerstquiz) tot sneeuw: een windvlaag waait van links
  * naar rechts, de letters vallen uiteen in vlokjes die wegwaaien. Na een korte pauze waait de sneeuw
- * terug, vormt de letters en verschijnen ze weer. Bij het wegwaaien klinkt een windvlaag, bij het terugkomen klinkt een zacht hoog tingeling, als sterrenstof. Stopt vanzelf zodra het scherm weg is.
+ * terug, vormt de letters en verschijnen ze weer. Terwijl de titel weg is, verschijnt er een foto in de sneeuwbol. Bij het wegwaaien klinkt een windvlaag, bij het terugkomen klinkt een zacht hoog tingeling, als sterrenstof. Stopt vanzelf zodra het scherm weg is.
  */
 function titleSnow() {
   const c = h('canvas', { class: 'title-snow', 'aria-hidden': 'true' });
@@ -541,6 +541,8 @@ function titleSnow() {
     const targets = [stage.querySelector('.welcome-bs .bs-text'), stage.querySelector('.brand-welcome .brand-script')].filter(Boolean);
     if (!targets.length) { later(); return; }
     stage.classList.add('title-snowing');  // fonkelingen even uit zolang de letters weg zijn
+    // foto in de sneeuwbol, op zijn helderst als de titel helemaal weg is
+    setTimeout(() => stage.querySelector('.globe-photos')?.dispatchEvent(new Event('show-photo')), 3400);
     runTitleSnow(c, stage, targets).then(() => { stage.classList.remove('title-snowing'); later(); });
   };
   go();
@@ -697,7 +699,7 @@ function runTitleSnow(c, stage, targets) {
       }
     };
     const unmask = () => { for (const { el } of boxes) { el.style.webkitMaskImage = ''; el.style.maskImage = ''; } };
-    const OUT = 4200, GAP = 2000, IN = 3400;
+    const OUT = 4200, GAP = 6000, IN = 3400;  // GAP: titel even helemaal weg, zodat de sneeuwbol en de sneeuw goed te zien zijn
     // Geluid: windvlaag bij het wegwaaien (lang naklinkend), sterrenstof-tingeling bij het terugkomen
     const ac = fxAudio();
     const tStart = performance.now();
@@ -934,16 +936,31 @@ function globePhotos() {
   let urls = [];
   let shown = false;
   let order = [];
+  let timer = 0;
   const next = () => {
-    if (!box.isConnected) { if (shown) return; setTimeout(next, 300); return; }
+    if (!box.isConnected) { if (shown) return; timer = setTimeout(next, 300); return; }
     if (!shown) { shown = true; place(); window.addEventListener('resize', place); }
     if (!urls.length) return;
     if (!order.length) order = [...urls].sort(() => Math.random() - 0.5);  // elke ronde een andere volgorde
     const img = h('img', { class: 'globe-photo', alt: '', src: order.pop() });
     img.addEventListener('animationend', () => img.remove());
     box.append(img);
-    setTimeout(next, 20000);  // 8 s in beeld, daarna ± 12 s niets
+    timer = setTimeout(next, 20000);  // 8 s in beeld, daarna ± 12 s niets
   };
+  // Op verzoek (als de titel verstuift) meteen een foto: een foto die al in beeld is dooft eerst zacht uit
+  box.addEventListener('show-photo', () => {
+    if (!shown || !urls.length || !box.isConnected) return;
+    clearTimeout(timer);
+    for (const old of box.querySelectorAll('.globe-photo')) {
+      old.style.opacity = getComputedStyle(old).opacity;
+      old.style.animation = 'none';
+      void old.offsetWidth;
+      old.style.transition = 'opacity .8s ease';
+      old.style.opacity = '0';
+      setTimeout(() => old.remove(), 900);
+    }
+    next();
+  });
   sb.storage.from('fotos').createSignedUrls(paths, SIGNED_URL_SECONDS).then(({ data }) => {
     urls = (data || []).map((r) => r.signedUrl).filter(Boolean);
     setTimeout(next, 1500);
@@ -1173,7 +1190,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=108';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=109';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
