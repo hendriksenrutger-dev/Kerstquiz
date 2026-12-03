@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=101';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=101';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=101';
+} from './common.js?v=102';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=102';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=102';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=101';
+} from './scoring.js?v=102';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -653,10 +653,10 @@ function sparkleBs(box) {
     f.style.top = `${y + (Math.random() * 6 - 3)}%`;
     f.style.setProperty('--s', (0.5 + Math.random() * 0.9).toFixed(2));
     f.style.setProperty('--r', `${Math.round(Math.random() * 40)}deg`);
-    f.style.animationDuration = `${(0.5 + Math.random() * 0.7).toFixed(2)}s`;
+    f.style.animationDuration = `${(1.4 + Math.random() * 1.0).toFixed(2)}s`;  // rustig opkomen en wegsterven
     f.addEventListener('animationend', () => f.remove());
     box.append(f);
-    setTimeout(tick, 250 + Math.random() * 850);
+    setTimeout(tick, 900 + Math.random() * 1500);
   };
   tick();
   return box;
@@ -850,7 +850,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=101';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=102';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
