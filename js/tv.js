@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=110';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=110';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=110';
+} from './common.js?v=111';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=111';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=111';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=110';
+} from './scoring.js?v=111';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -84,6 +84,7 @@ async function afterLogin() {
     state.countdownStart = settings?.countdown_music_start || 0;
     state.countdownBpm = settings?.countdown_bpm || 0;
     state.endVideo = settings?.end_video_path ? { path: settings.end_video_path, end: settings.end_video_end || null } : null;
+    state.prank = settings && 'prank_enabled' in settings ? Boolean(settings.prank_enabled) : undefined;  // undefined = 027 nog niet uitgevoerd
     preloadMusic();
   } catch (e) {
     return renderLogin(errorText(e));
@@ -1202,7 +1203,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=110';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=111';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -1525,9 +1526,12 @@ async function renderScoreboard() {
   const needsSchifting = info.pending.length > 0 && tb;
   bgMusic(needsSchifting ? null : state.music?.end);
   // Definitief? Dan de winnaars doorgeven aan de telefoons (die gaan groen knipperen).
+  // Grap (Beheer → Grap bij de uitslag): alleen meesturen als de kolom bestaat (027), anders mislukt de hele update.
   const winners = needsSchifting ? null : info.winners;
-  if (JSON.stringify(winners) !== JSON.stringify(state.game.winners ?? null)) {
-    sb.from('games').update({ winners }).eq('id', state.game.id).then(({ error }) => { if (!error) state.game.winners = winners; });
+  const upd = { winners };
+  if (state.prank !== undefined) upd.prank = Boolean(winners) && state.prank;
+  if (JSON.stringify(winners) !== JSON.stringify(state.game.winners ?? null) || ('prank' in upd && upd.prank !== Boolean(state.game.prank))) {
+    sb.from('games').update(upd).eq('id', state.game.id).then(({ error }) => { if (!error) Object.assign(state.game, upd); });
   }
 
   const pts = (n) => `${n} ${n === 1 ? 'punt' : 'punten'}`;
@@ -2382,6 +2386,7 @@ async function reloadQuestions() {
       state.countdownStart = st.countdown_music_start || 0;
       state.countdownBpm = st.countdown_bpm || 0;
       state.endVideo = st.end_video_path ? { path: st.end_video_path, end: st.end_video_end || null } : null;
+      state.prank = 'prank_enabled' in st ? Boolean(st.prank_enabled) : undefined;
       preloadMusic();
     }
   } catch { /* oude instellingen houden */ }

@@ -2,9 +2,9 @@
 // spelinstellingen en een spel starten. Licht thema; werkt op iPad en iPhone.
 import {
   sb, h, mount, toast, LETTERS, errorText, loginForm, parseSpotify, cleanSpotifyLink, spotifyPlayer, SCARE_SECONDS,
-} from './common.js?v=110';
-import { parseNumber, formatNumber } from './scoring.js?v=110';
-import { addTestPlayers } from './proef.js?v=110';
+} from './common.js?v=111';
+import { parseNumber, formatNumber } from './scoring.js?v=111';
+import { addTestPlayers } from './proef.js?v=111';
 
 const TREE_CATEGORY = 'Van wie is deze kerstboom?';
 const WHO_CATEGORY = 'Wie is dit?';
@@ -550,6 +550,9 @@ function settingsCard() {
   const endVideo = videoPicker(oldEndVideo ? state.thumbs.get(oldEndVideo) : null, '🎬 Slotfilmpje');
   const endVideoEnd = timeInput(state.settings.end_video_end);
   const endBtn = h('button', { class: 'btn btn-green', type: 'submit' }, 'Slotfilmpje opslaan');
+  const hasPrank = 'prank_enabled' in state.settings;
+  const prankOn = h('input', { type: 'checkbox', checked: Boolean(state.settings.prank_enabled) });
+  const prankBtn = h('button', { class: 'btn btn-green', type: 'submit' }, 'Grap opslaan');
 
   return h('section', { class: 'b-section' },
     h('h2', { class: 'serif' }, 'Spelinstellingen'),
@@ -666,6 +669,32 @@ function settingsCard() {
           endBtn,
         )
         : h('p', { class: 'b-card b-warning' }, 'Voer supabase/026_slotfilmpje.sql uit in Supabase om een slotfilmpje in te stellen.'),
+      hasPrank
+        ? h('form', {
+          class: 'b-card stack',
+          onsubmit: async (e) => {
+            e.preventDefault();
+            const row = { prank_enabled: prankOn.checked };
+            prankBtn.disabled = true;
+            try {
+              const { error } = await sb.from('settings').update(row).eq('id', 1);
+              if (error) throw error;
+              Object.assign(state.settings, row);
+              toast(row.prank_enabled ? 'Grap staat aan' : 'Grap staat uit');
+            } catch (ex) {
+              toast(errorText(ex));
+            } finally {
+              prankBtn.disabled = false;
+            }
+          },
+        },
+          h('h3', {}, '😈 Grap bij de uitslag'),
+          h('label', { class: 'check' }, prankOn, ' Grap aan'),
+          h('p', { class: 'hint' }, 'Bij de eindstand ziet iedereen die niet in de top 3 staat een nep-betaling van € 19,95 aan "RH Kerstfonds" op de telefoon. De top 3 krijgt gewoon het winnaarsscherm. Staat de tv al aan? Herlaad dan de tv-pagina, anders telt de oude instelling.'),
+          h('a', { class: 'btn btn-light', href: '#speler?grap' }, '😈 Grap bekijken'),
+          prankBtn,
+        )
+        : h('p', { class: 'b-card b-warning' }, 'Voer supabase/027_grap.sql uit in Supabase om de grap bij de uitslag te kunnen aanzetten.'),
       ],
   );
 }
