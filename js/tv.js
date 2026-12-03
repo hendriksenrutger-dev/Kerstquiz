@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=106';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=106';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=106';
+} from './common.js?v=107';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=107';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=107';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=106';
+} from './scoring.js?v=107';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -525,7 +525,7 @@ function snowLayer() {
 /**
  * Om de 1,5 minuut verstuift de titel (B&S en Kerstquiz) tot sneeuw: een windvlaag waait van links
  * naar rechts, de letters vallen uiteen in vlokjes die wegwaaien. Na een korte pauze waait de sneeuw
- * terug, vormt de letters en verschijnen ze weer. Bij het wegwaaien klinkt een windvlaag. Stopt vanzelf zodra het scherm weg is.
+ * terug, vormt de letters en verschijnen ze weer. Bij het wegwaaien klinkt een windvlaag, bij het terugkomen klingelen buisklokjes. Stopt vanzelf zodra het scherm weg is.
  */
 function titleSnow() {
   const c = h('canvas', { class: 'title-snow', 'aria-hidden': 'true' });
@@ -585,6 +585,34 @@ function windGust(ac, dest, t0, dur, { gain = 0.5, panFrom = -0.8, panTo = 0.8, 
   w.setValueAtTime(520 * pitch, t0); w.exponentialRampToValueAtTime(1150 * pitch, T(0.4)); w.exponentialRampToValueAtTime(880 * pitch, T(0.55)); w.exponentialRampToValueAtTime(1020 * pitch, T(0.66)); w.exponentialRampToValueAtTime(480 * pitch, end);
   if (pan) { pan.pan.setValueAtTime(panFrom, t0); pan.pan.linearRampToValueAtTime(panTo, end); }
   src.start(t0); src.stop(end + 0.2);
+}
+
+/** Buisklokje: heldere aanslag met de (niet-harmonische) boventonen van een klokbuis, lang en zacht naklinkend. */
+function chime(ac, dest, t0, freq, { gain = 0.12, pan = 0 } = {}) {
+  const out = ac.createGain(); out.gain.value = gain;
+  const p = ac.createStereoPanner ? ac.createStereoPanner() : null;
+  if (p) { p.pan.value = pan; out.connect(p); p.connect(dest); } else out.connect(dest);
+  // verhoudingen van de boventonen van een buis/staaf, met hun sterkte en uitklinktijd
+  for (const [ratio, amp, decay] of [[1, 1, 4.2], [2.756, 0.5, 2.6], [5.404, 0.28, 1.4], [8.933, 0.12, 0.7]]) {
+    const f = freq * ratio; if (f > 16000) continue;
+    const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f * (1 + (Math.random() - 0.5) * 0.002);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(amp, t0 + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
+    o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + decay + 0.05);
+  }
+}
+
+/** Zacht klingelen van buisklokken: een loopje van laag naar hoog en van links naar rechts. */
+function chimeRun(ac, dest, t0) {
+  const notes = [587.3, 659.3, 740, 880, 987.8, 1174.7, 1318.5, 1480];  // D-groot pentatonisch
+  notes.forEach((f, i) => {
+    const t = t0 + i * 0.17 + Math.random() * 0.05;
+    chime(ac, dest, t, f, { gain: 0.11 - i * 0.006, pan: -0.7 + (1.4 * i) / (notes.length - 1) });
+  });
+  // en nog een paar zachte natikkers, zoals een windorgel dat uitschommelt
+  [1174.7, 880, 1480].forEach((f, i) => chime(ac, dest, t0 + 1.6 + i * 0.32 + Math.random() * 0.1, f, { gain: 0.045, pan: 0.2 + i * 0.2 }));
 }
 
 /** Sneeuwvlokje als kleine zachte stip (één keer getekend, daarna snel te kopiëren). */
@@ -661,7 +689,7 @@ function runTitleSnow(c, stage, targets) {
     };
     const unmask = () => { for (const { el } of boxes) { el.style.webkitMaskImage = ''; el.style.maskImage = ''; } };
     const OUT = 4200, GAP = 2000, IN = 3400;
-    // Windgeluid: alleen een vlaag bij het wegwaaien, die lang naklinkt (terugkomen gaat stil)
+    // Geluid: windvlaag bij het wegwaaien (lang naklinkend), buisklokjes bij het terugkomen
     const ac = fxAudio();
     const tStart = performance.now();
     const blow = () => {
@@ -669,6 +697,8 @@ function runTitleSnow(c, stage, targets) {
       const late = (performance.now() - tStart) / 1000;
       try {
         if (late < 1) windGust(ac, ac.destination, ac.currentTime + 0.05, 4.4 - late, { gain: 0.75, panFrom: -0.8, panTo: 0.8, tail: 2 });
+        // bij het weer verschijnen van de letters: zacht klingelen van buisklokken
+        chimeRun(ac, ac.destination, ac.currentTime + Math.max(0.05, (OUT + GAP + 900) / 1000 - late));
       } catch { /* geen geluid */ }
     };
     if (ac?.state === 'running') blow(); else ac?.resume?.().then(blow).catch(() => {});
@@ -1046,7 +1076,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=106';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=107';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
