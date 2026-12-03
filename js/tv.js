@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=96';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=96';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=96';
+} from './common.js?v=97';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=97';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=97';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=96';
+} from './scoring.js?v=97';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -533,7 +533,7 @@ function sleighLayer() {
     if (!shown) { shown = true; setTimeout(fly, 8000); return; }
     const g = document.createElement('div');
     g.className = `sleigh-fly ${Math.random() < 0.5 ? 'from-right' : ''}`;
-    g.style.top = `${5 + Math.random() * 25}%`;
+    g.style.top = `${2 + Math.random() * 11}%`;  // boven de naam langs
     g.innerHTML = SLEIGH_SVG;
     g.addEventListener('animationend', (e) => { if (e.target === g) g.remove(); });
     box.append(g);
@@ -543,33 +543,19 @@ function sleighLayer() {
   return box;
 }
 
-/** Silhouet: twee rendieren voorop (rechts), de slee met de kerstman en zijn zak erachter. */
-const SLEIGH_SVG = `<svg viewBox="0 0 320 100" xmlns="http://www.w3.org/2000/svg" fill="#f6ead2" stroke="#f6ead2" stroke-linecap="round" stroke-linejoin="round">
-  <defs>
-    <g id="rendier">
-      <ellipse cx="0" cy="0" rx="19" ry="7.5" stroke="none"/>
-      <path d="M13-3 L22-15 L27-14 L19 0z" stroke="none"/>
-      <ellipse cx="27" cy="-17" rx="6.5" ry="4" transform="rotate(-15 27 -17)" stroke="none"/>
-      <path d="M24-20 L21-31 M22-27 L16-30 M27-21 L28-32 M28-28 L33-31" fill="none" stroke-width="2"/>
-      <path d="M11 4 L22 13 M7 5 L17 15 M-11 4 L-24 10 M-15 3 L-28 6" fill="none" stroke-width="3"/>
-      <path d="M-18-3 L-23-7" fill="none" stroke-width="3"/>
-    </g>
-  </defs>
-  <use href="#rendier" x="285" y="36"/>
-  <use href="#rendier" x="222" y="44"/>
-  <path d="M306 24 L245 40 L188 58 M243 32 L188 58" fill="none" stroke-width="1.6"/>
-  <path d="M96 52 C94 70 104 76 124 76 L180 76 C190 76 194 66 186 58 L150 60 L132 46 L104 44z" stroke="none"/>
-  <path d="M84 84 L182 84 C196 84 200 74 194 70" fill="none" stroke-width="3.5"/>
-  <path d="M118 76 L114 84 M170 76 L172 84" fill="none" stroke-width="3"/>
-  <path d="M120 46 C118 30 128 24 138 26 C146 28 150 36 148 48z" stroke="none"/>
-  <circle cx="140" cy="20" r="7" stroke="none"/>
-  <path d="M134 16 L146 14 L136 2 L131 6z" stroke="none"/>
-  <circle cx="130" cy="6" r="3" stroke="none"/>
-  <path d="M146 30 L172 38" fill="none" stroke-width="3.5"/>
-  <path d="M100 46 C92 26 108 18 120 30 L118 46z" stroke="none"/>
-  <g fill="#fff" stroke="none" opacity=".8">
-    <circle cx="70" cy="62" r="2"/><circle cx="50" cy="56" r="1.5"/><circle cx="32" cy="64" r="1.2"/><circle cx="14" cy="58" r="1"/>
-  </g>
+/** Ingetekende, gekleurde tekening: de kerstman (rode pak, muts, baard, teugels) in zijn rode slee met gouden krullen en cadeauzak, vier rendieren met tuig en belletjes, en Rudolf met gloeiende rode neus voorop. */
+const SLEIGH_SVG = `<svg viewBox="0 0 470 120" xmlns="http://www.w3.org/2000/svg" stroke-linecap="round" stroke-linejoin="round">
+ <defs><g id="deer"><path d="M-15 3L-21 10L-28 13L-32 15" fill="none" stroke="#24150b" stroke-width="5.6"/><path d="M-15 3L-21 10L-28 13L-32 15" fill="none" stroke="#6e4522" stroke-width="3"/><path d="M8 3L12 11L18 14L21 13" fill="none" stroke="#24150b" stroke-width="5.6"/><path d="M8 3L12 11L18 14L21 13" fill="none" stroke="#6e4522" stroke-width="3"/><circle cx="-32.5" cy="15.2" r="1.9" fill="#24150b"/><circle cx="21.5" cy="13" r="1.9" fill="#24150b"/><path d="M-19 1L-27 4L-35 3L-39 0" fill="none" stroke="#24150b" stroke-width="6.0"/><path d="M-19 1L-27 4L-35 3L-39 0" fill="none" stroke="#8a5a2e" stroke-width="3.4"/><path d="M12 2L19 9L27 9L31 7" fill="none" stroke="#24150b" stroke-width="5.800000000000001"/><path d="M12 2L19 9L27 9L31 7" fill="none" stroke="#8a5a2e" stroke-width="3.2"/><circle cx="-39.5" cy="-0.2" r="2" fill="#24150b"/><circle cx="31.6" cy="6.8" r="2" fill="#24150b"/><path d="M-23-4L-28-8" fill="none" stroke="#24150b" stroke-width="5.6"/><path d="M-23-4L-28-8" fill="none" stroke="#f4ead8" stroke-width="3"/><path d="M33-28C31-35 27-40 21-44M28-37L32-44M24-41L22-48M33-29C36-35 36-40 33-45M35-37L40-41" fill="none" stroke="#24150b" stroke-width="3.8"/><path d="M33-28C31-35 27-40 21-44M28-37L32-44M24-41L22-48M33-29C36-35 36-40 33-45M35-37L40-41" fill="none" stroke="#e2cba0" stroke-width="1.8"/><path d="M-24-2C-25-9-15-12-3-11C7-10 13-12 17-12C20-15 23-20 26-24C28-27 32-29 36-27L43-23C45-22 45-18 42-18L35-19C31-16 27-10 23-4C21 0 17 3 11 4C2 5-9 5-17 3C-21 2-24 1-24-2Z" fill="#8a5a2e" stroke="#24150b" stroke-width="1.3" /><path d="M-18 2C-8 4 4 4 11 3C16 2 20-1 22-5C14-1 2 0-16-1Z" fill="#c9a072"/><path d="M23-6C26-12 30-17 34-20L36-19C32-15 28-10 25-4Z" fill="#c9a072"/><path d="M30-27L26-33L33-29Z" fill="#6e4522" stroke="#24150b" stroke-width="1.3" /><circle cx="35.5" cy="-24" r="1.3" fill="#24150b"/><path d="M14-12C16-7 18-2 17 2" fill="none" stroke="#b3122a" stroke-width="2.6"/><path d="M-6-11C-6-4-6 0-5 4" fill="none" stroke="#b3122a" stroke-width="2.6"/><circle cx="17" cy="3" r="1.9" fill="#f2c94c" stroke="#24150b" stroke-width=".6"/></g></defs>
+ <path d="M100 60C140 58 180 62 222 70M236 62L272 58M318 56L368 46M236 66C260 62 286 62 309 60" fill="none" stroke="#7a1020" stroke-width="1.5"/>
+ <g transform="translate(14 96)"><path d="M16-30C8-48 22-62 36-56C44-52 44-42 42-28Z" fill="#a8773f" stroke="#24150b" stroke-width="1.3" /><path d="M22-46C26-44 32-44 36-46" fill="none" stroke="#24150b" stroke-width="1.4"/><path d="M26-56L29-66L40-64L38-54Z" fill="#2f7a3d" stroke="#24150b" stroke-width="1.3" /><path d="M33-65L32-55M27-61L39-59" stroke="#c8102e" stroke-width="1.6" fill="none"/><path d="M44-20C40-34 46-46 58-47C68-47 74-40 74-30C74-24 72-20 70-18Z" fill="#c8102e" stroke="#24150b" stroke-width="1.3" /><path d="M44-20L70-18" stroke="#fbf7ee" stroke-width="3" fill="none"/><path d="M45-30C55-27 64-27 74-30" stroke="#24150b" stroke-width="3.2" fill="none"/><rect x="56" y="-31.5" width="5" height="4" fill="#e8b84a" stroke="#24150b" stroke-width=".6"/><path d="M65-40L82-36" fill="none" stroke="#24150b" stroke-width="7.199999999999999"/><path d="M65-40L82-36" fill="none" stroke="#c8102e" stroke-width="4.6"/><path d="M80-37.5L82-36" stroke="#fbf7ee" stroke-width="5" fill="none"/><circle cx="86" cy="-35.5" r="2.9" fill="#1d3b25" stroke="#24150b" stroke-width=".8"/><circle cx="62" cy="-54" r="6.5" fill="#f1c6a2" stroke="#24150b" stroke-width="1.3"/><path d="M57-52C56-42 65-37 73-44C74-47 72-50 69-51C66-49 60-49 57-52Z" fill="#fbf7ee" stroke="#24150b" stroke-width="1.3" /><path d="M64-51C66-52 69-52 70-50" stroke="#fbf7ee" stroke-width="2.2" fill="none"/><circle cx="68.5" cy="-53" r="1.3" fill="#e58a7a"/><circle cx="65" cy="-56" r=".9" fill="#24150b"/><path d="M55-58C56-67 64-70 70-62L69-58Z" fill="#c8102e" stroke="#24150b" stroke-width="1.3" /><path d="M57-64C52-68 47-66 45-61" fill="none" stroke="#24150b" stroke-width="6.2"/><path d="M57-64C52-68 47-66 45-61" fill="none" stroke="#c8102e" stroke-width="3.6"/><circle cx="44" cy="-59.5" r="3.2" fill="#fbf7ee" stroke="#24150b" stroke-width="1"/><path d="M54-58L71-58" fill="none" stroke="#24150b" stroke-width="5.4"/><path d="M54-58L71-58" fill="none" stroke="#fbf7ee" stroke-width="3.4"/><path d="M6-44C0-47-6-41-2-36C1-33 6-35 9-38L14-16C16-10 22-8 32-8L94-8C108-8 114-18 116-30C117-36 111-40 107-36C104-33 107-28 111-30C108-19 102-17 92-18L46-18L40-30L18-28L13-42C12-45 9-46 6-44Z" fill="#c8102e" stroke="#24150b" stroke-width="1.3" /><path d="M18-25L40-27L45-18L20-17Z" fill="#8e0b20"/><path d="M18-14C20-12 26-12 32-12L92-12C100-12 106-16 108-22" fill="none" stroke="#e8b84a" stroke-width="1.8"/><path d="M3-41C1-39 3-37 5-38M110-33C108-33 108-31 110-31" fill="none" stroke="#e8b84a" stroke-width="1.6"/><path d="M60-13C64-17 70-17 74-13C70-9 64-9 60-13Z" fill="none" stroke="#e8b84a" stroke-width="1.3"/><path d="M24-8L21 0M84-8L87 0" fill="none" stroke="#24150b" stroke-width="4.6"/><path d="M24-8L21 0M84-8L87 0" fill="none" stroke="#b8923f" stroke-width="2.6"/><path d="M-6 0L100 0C114 0 122-7 120-16C119-21 113-21 113-16" fill="none" stroke="#24150b" stroke-width="5.2"/><path d="M-6 0L100 0C114 0 122-7 120-16C119-21 113-21 113-16" fill="none" stroke="#e8b84a" stroke-width="3"/></g>
+ <g opacity=".8"><use href="#deer" transform="translate(226 60) scale(0.82)"/><use href="#deer" transform="translate(314 48) scale(0.82)"/></g>
+ <use href="#deer" transform="translate(210 72) scale(0.95)"/>
+ <use href="#deer" transform="translate(296 60) scale(0.95)"/>
+ <use href="#deer" transform="translate(392 46) scale(1)"/>
+ <circle cx="435" cy="28" r="8" fill="#ff4a3d" opacity=".35"/>
+ <circle cx="435" cy="28" r="3.2" fill="#ff3b2f" stroke="#24150b" stroke-width=".6"/>
+ <circle cx="434" cy="27" r="1" fill="#ffd2c8"/>
+ <g fill="#fff6d8" opacity=".9"><circle cx="2" cy="74" r="2"/><circle cx="-14" cy="66" r="1.5"/><circle cx="-30" cy="76" r="1.2"/></g>
 </svg>`;
 
 /** Plekken (in % van het B&S-vak) die op de letters liggen: daar kan een lensflits oplichten. */
@@ -794,7 +780,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=96';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=97';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
