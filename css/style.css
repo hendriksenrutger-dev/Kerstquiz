@@ -1091,6 +1091,36 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 
 /* Welkomstscherm vóór de wachtruimte */
 .snow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+/* ---- Effecten op het vraag- en antwoordscherm ---- */
+.q-snow { z-index: 0; }  /* tussen de achtergrond en de vraag */
+/* IJsbloemen: verschijnen vanuit de hoeken naar mate --frost oploopt (laatste 10 s) */
+@property --frost { syntax: '<number>'; inherits: true; initial-value: 0; }
+.frost {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none;
+  --frost: 0; transition: --frost .3s linear;
+  --fr: calc(var(--frost) * 58cqh);
+  -webkit-mask-image: radial-gradient(circle at 0 0, #000 var(--fr), transparent calc(var(--fr) + 9cqh)), radial-gradient(circle at 100% 0, #000 var(--fr), transparent calc(var(--fr) + 9cqh)), radial-gradient(circle at 100% 100%, #000 var(--fr), transparent calc(var(--fr) + 9cqh)), radial-gradient(circle at 0 100%, #000 var(--fr), transparent calc(var(--fr) + 9cqh));
+  mask-image: radial-gradient(circle at 0 0, #000 var(--fr), transparent calc(var(--fr) + 9cqh)), radial-gradient(circle at 100% 0, #000 var(--fr), transparent calc(var(--fr) + 9cqh)), radial-gradient(circle at 100% 100%, #000 var(--fr), transparent calc(var(--fr) + 9cqh)), radial-gradient(circle at 0 100%, #000 var(--fr), transparent calc(var(--fr) + 9cqh));
+  opacity: calc(min(1, var(--frost) * 4) * .85);
+}
+/* Gouden fonkelingen boven alles */
+.fx-sparkles { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+/* Iedereen heeft geantwoord: gouden lichtveeg */
+.gold-sweep {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 214, 130, .16) 47%, rgba(255, 240, 200, .3) 50%, rgba(255, 214, 130, .16) 53%, transparent 62%) no-repeat;
+  background-size: 300% 100%; animation: gold-sweep 1.6s ease-in-out forwards;
+}
+@keyframes gold-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+/* Goede antwoord: gouden glans */
+.gold-shine { position: relative; overflow: hidden; border-color: var(--gold) !important; animation: gold-glow 2.4s ease-in-out 2 alternate; }
+.gold-shine::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 225, 150, .45) 50%, transparent 65%) no-repeat;
+  background-size: 250% 100%; animation: gold-shine 1.5s ease-in-out .1s 2;
+}
+@keyframes gold-shine { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+@keyframes gold-glow { from { box-shadow: 0 0 0 rgba(255, 205, 110, 0); } to { box-shadow: 0 0 34px rgba(255, 205, 110, .55); } }
 /* "Wie is dit?"-foto's vaag in de sneeuwbol: rond, zachte rand, faden in en uit */
 .globe-photos {
   position: absolute; z-index: 0; pointer-events: none; border-radius: 50%; overflow: hidden;

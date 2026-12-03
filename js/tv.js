@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=109';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=109';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=109';
+} from './common.js?v=110';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=110';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=110';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=109';
+} from './scoring.js?v=110';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -475,32 +475,32 @@ function renderWelcome() {
   };
   mount(stage('screen-hero welcome',
     heroLayout(),
-    globePhotos(),
-    snowLayer(),
-    shootingStars(),
-    sleighLayer(),
-    titleSnow(),
+    safeFx(globePhotos),
+    safeFx(snowLayer),
+    safeFx(shootingStars),
+    safeFx(sleighLayer),
+    safeFx(titleSnow),
     h('button', { class: 'welcome-tap', 'aria-label': 'Verder naar de kamercode', onclick: go },
-      h('div', { class: 'welcome-brand' }, sparkleBs(h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'))), brandTitle('brand-welcome'), ornament()))));
+      h('div', { class: 'welcome-brand' }, withSparkles(h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'))), brandTitle('brand-welcome'), ornament()))));
   // Alleen de naam in beeld: geen menu, geen knoppen. Na de tik verschijnt het menu weer (wachtruimte).
 }
 
 /** Vallende sneeuw (canvas achter de naam). Stopt vanzelf zodra het scherm weg is. */
-function snowLayer() {
-  const c = h('canvas', { class: 'snow', 'aria-hidden': 'true' });
+function snowLayer({ cls = 'snow', density = 7000, speed = 1, alpha = 1 } = {}) {
+  const c = h('canvas', { class: cls, 'aria-hidden': 'true' });
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return c;
   const ctx = c.getContext('2d');
   let w = 0, ht = 0, flakes = [], last = 0, shown = false;
   const flake = (top) => ({
     x: Math.random() * w, y: top ? -6 : Math.random() * ht,
-    r: 0.8 + Math.random() * 2.6, v: 18 + Math.random() * 40, phase: Math.random() * 6.3, a: 0.45 + Math.random() * 0.5,
+    r: 0.8 + Math.random() * 2.6, v: (18 + Math.random() * 40) * speed, phase: Math.random() * 6.3, a: (0.45 + Math.random() * 0.5) * alpha,
   });
   const size = () => {
     const d = Math.min(window.devicePixelRatio || 1, 2);
     w = c.clientWidth; ht = c.clientHeight;
     c.width = Math.round(w * d); c.height = Math.round(ht * d);
     ctx.setTransform(d, 0, 0, d, 0, 0);
-    const n = Math.round((w * ht) / 7000);
+    const n = Math.round((w * ht) / density);
     flakes = Array.from({ length: n }, () => flake(false));
   };
   const frame = (t) => {
@@ -640,7 +640,17 @@ function snowSprite() {
 }
 
 function runTitleSnow(c, stage, targets) {
-  return new Promise((done) => {
+  return new Promise((resolve) => {
+    let finished = false;
+    const done = () => { if (!finished) { finished = true; resolve(); } };
+    // Noodstop: bij een fout de letters altijd weer tonen, het canvas leegmaken en het effect overslaan
+    const bail = (e) => {
+      console.warn('Titel-sneeuw overgeslagen:', e);
+      for (const el of targets) { el.style.webkitMaskImage = ''; el.style.maskImage = ''; }
+      try { c.width = c.height = 0; } catch { /* */ }
+      done();
+    };
+    try {
     const sr = stage.getBoundingClientRect();
     const W = Math.round(sr.width), H = Math.round(sr.height);
     // 1. Vorm van de letters bepalen: tekst onzichtbaar natekenen in hetzelfde lettertype op dezelfde plek
@@ -715,7 +725,8 @@ function runTitleSnow(c, stage, targets) {
     if (ac?.state === 'running') blow(); else ac?.resume?.().then(blow).catch(() => {});
     const ease = (u) => 1 - Math.pow(1 - u, 3);
     let t0 = 0;
-    const frame = (now) => {
+    const frame = (now) => { try { stepFrame(now); } catch (e) { bail(e); } };
+    const stepFrame = (now) => {
       if (!c.isConnected) { unmask(); done(); return; }
       if (!t0) t0 = now;
       const t = now - t0;
@@ -755,6 +766,7 @@ function runTitleSnow(c, stage, targets) {
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
+    } catch (e) { bail(e); }
   });
 }
 
@@ -1190,7 +1202,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=109';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=110';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -1394,7 +1406,9 @@ function renderQuestion() {
     ),
   );
 
-  mount(stage('screen-plain', bgLayer(i, Boolean(photo)), view));
+  mount(stage('screen-plain', bgLayer(i, Boolean(photo)),
+    safeFx(() => snowLayer({ cls: 'snow q-snow', density: 28000, speed: 0.6, alpha: 0.55 })),  // dunne sneeuw achter de vraag
+    view, safeFx(frostLayer)));
   fitQuestion();
   updateTimer();
 
@@ -1844,6 +1858,7 @@ async function renderReveal() {
   );
   mount(stage('screen-plain', bgLayer(i, Boolean(photo)), view));
   fitQuestion();
+  safeFx(shineCorrect);
 }
 
 /**
@@ -2024,6 +2039,129 @@ function updateTimer() {
   const proef = testPlayers(g.id).length > 0;
   const btn = document.getElementById('next-btn');
   if (btn) btn.disabled = state.busy || !(left <= 0 || everyone || proef);
+  // Effecten pas ná de knop, elk met een veiligheidsnet: een fout in een effect mag de bediening nooit blokkeren.
+  // IJsbloemen groeien in de laatste 10 seconden vanuit de hoeken (stoppen als iedereen al heeft geantwoord)
+  safeFx(() => {
+    const frost = document.querySelector('.stage .frost');
+    if (!frost) return;
+    const f = everyone ? 0 : Math.max(0, Math.min(1, (10 - secondsLeft(g, q)) / 10));
+    frost.style.setProperty('--frost', (Number.isFinite(f) ? f : 0).toFixed(3));
+  });
+  // Iedereen heeft geantwoord: één keer per vraag een gouden fonkeling met sterrenstof-tingeling
+  const key = `${g.status}:${g.status === 'schifting' ? g.tiebreak_index ?? '' : g.current_question_id}`;
+  if (everyone && state.everyoneFor !== key) { state.everyoneFor = key; safeFx(celebrateAnswered); }
+}
+
+/**
+ * Veiligheidsnet voor effecten: voert `make` uit; gaat er iets mis, dan valt alleen dat effect weg
+ * (er komt `fallback` voor in de plaats) en werkt de quiz gewoon door.
+ */
+function safeFx(make, fallback = null) {
+  try { return make() ?? fallback; } catch (e) { console.warn('Effect overgeslagen:', e); return fallback; }
+}
+
+/** B&S met fonkelingen; lukt dat niet, dan gewoon B&S zonder fonkelingen. */
+function withSparkles(el) {
+  return safeFx(() => sparkleBs(el), el);
+}
+
+// ---------------------------------------------------------------- effecten op het vraag- en antwoordscherm
+
+/** IJsbloemen: vertakte ijskristallen in de vier hoeken; zichtbaar naar mate --frost (0–1) oploopt. */
+function frostLayer() {
+  const c = h('canvas', { class: 'frost', 'aria-hidden': 'true' });
+  let tries = 0;
+  const draw = () => {
+    if (!c.isConnected) { if (tries++ < 120) requestAnimationFrame(draw); return; }
+    const W = c.clientWidth, H = c.clientHeight;
+    if (!W || !H) return;
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = Math.round(W * d); c.height = Math.round(H * d);
+    const ctx = c.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.lineCap = 'round';
+    const R = Math.min(W, H) * 0.5;
+    const branch = (x, y, ang, len, w, depth) => {
+      if (depth > 4 || len < 4) return;
+      const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+      ctx.lineWidth = w; ctx.strokeStyle = `rgba(235, 245, 255, ${0.5 - depth * 0.07})`;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
+      const n = 3 + Math.floor(Math.random() * 3);
+      for (let k = 1; k <= n; k++) {
+        const t = k / (n + 1), bx = x + (x2 - x) * t, by = y + (y2 - y) * t, bl = len * (0.38 - t * 0.18) * (0.7 + Math.random() * 0.5);
+        branch(bx, by, ang - 1.05 + (Math.random() - 0.5) * 0.2, bl, w * 0.62, depth + 1);
+        branch(bx, by, ang + 1.05 + (Math.random() - 0.5) * 0.2, bl, w * 0.62, depth + 1);
+      }
+      branch(x2, y2, ang + (Math.random() - 0.5) * 0.4, len * 0.5, w * 0.7, depth + 1);
+    };
+    for (const [cx, cy, a0] of [[0, 0, 0], [W, 0, Math.PI / 2], [W, H, Math.PI], [0, H, Math.PI * 1.5]]) {
+      // ijswaas in de hoek
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.9);
+      g.addColorStop(0, 'rgba(225, 238, 255, .32)'); g.addColorStop(1, 'rgba(225, 238, 255, 0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.shadowColor = 'rgba(190, 220, 255, .8)'; ctx.shadowBlur = 4;
+      for (let k = 0; k < 7; k++) {
+        const ang = a0 + 0.08 + (k / 6) * (Math.PI / 2 - 0.16) + (Math.random() - 0.5) * 0.15;
+        branch(cx, cy, ang, R * (0.28 + Math.random() * 0.22), 2.2, 0);
+      }
+      ctx.shadowBlur = 0;
+    }
+  };
+  requestAnimationFrame(draw);
+  return c;
+}
+
+/** Gouden fonkelingen (lensflitsen) rond een element, gespreid over een paar seconden. */
+function sparkleAround(el, { count = 10, spread = 1500, size = 64, pad = 0.15 } = {}) {
+  const st = el?.closest('.stage');
+  if (!st || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const sr = st.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const box = h('div', { class: 'fx-sparkles', 'aria-hidden': 'true', style: { fontSize: `${size}px` } });
+  st.append(box);
+  for (let k = 0; k < count; k++) {
+    setTimeout(() => {
+      if (!box.isConnected) return;
+      const f = document.createElement('span');
+      f.className = 'bs-flare';
+      const x = r.left - sr.left + (-pad + Math.random() * (1 + 2 * pad)) * r.width;
+      const y = r.top - sr.top + (-pad + Math.random() * (1 + 2 * pad)) * r.height;
+      f.style.left = `${x}px`; f.style.top = `${y}px`;
+      f.style.setProperty('--s', (0.5 + Math.random() * 0.8).toFixed(2));
+      f.style.setProperty('--r', `${Math.round(Math.random() * 40)}deg`);
+      f.style.animationDuration = `${(1.1 + Math.random() * 0.9).toFixed(2)}s`;
+      f.addEventListener('animationend', () => f.remove());
+      box.append(f);
+    }, (k / count) * spread + Math.random() * 150);
+  }
+  setTimeout(() => box.remove(), spread + 2600);
+}
+
+/** Iedereen heeft geantwoord: gouden lichtveeg over het scherm, fonkelingen bij de teller en zacht sterrenstof-tingeling. */
+function celebrateAnswered() {
+  const st = document.querySelector('.stage');
+  if (!st || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const sweep = h('div', { class: 'gold-sweep', 'aria-hidden': 'true' });
+  sweep.addEventListener('animationend', () => sweep.remove());
+  st.append(sweep);
+  const status = st.querySelector('.q-status');
+  if (status) sparkleAround(status, { count: 9, spread: 1200, size: 70, pad: 0.25 });
+  const btn = st.querySelector('#next-btn');
+  if (btn) sparkleAround(btn, { count: 4, spread: 1000, size: 56, pad: 0.3 });
+  try {
+    const ac = fxAudio();
+    const play = () => { if (ac?.state === 'running') stardust(ac, ac.destination, ac.currentTime + 0.05, { gain: 3 }); };
+    if (ac?.state === 'running') play(); else ac?.resume?.().then(play).catch(() => {});
+  } catch { /* geen geluid */ }
+}
+
+/** Antwoordscherm: het goede antwoord krijgt een gouden glans en er fonkelt sterrenstof omheen. */
+function shineCorrect() {
+  const el = document.querySelector('.stage .option.is-correct, .stage .answer-card, .stage .correct-value');
+  if (!el) return;
+  setTimeout(() => {
+    if (!el.isConnected) return;
+    el.classList.add('gold-shine');
+    sparkleAround(el, { count: 12, spread: 2600, size: 72, pad: 0.08 });
+  }, 500);
 }
 
 // ---------------------------------------------------------------- opmaak
