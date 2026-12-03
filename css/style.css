@@ -1108,11 +1108,11 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 }
 /* Kerstman met slee en rendieren die af en toe door de lucht vliegt */
 .sleigh-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
-.sleigh-fly { position: absolute; left: 0; width: max(260px, 32cqw); animation: sleigh-cross 17s linear forwards; }
+.sleigh-fly { position: absolute; left: 0; width: max(180px, 22cqw); animation: sleigh-cross 22s linear forwards; }
 .sleigh-fly.from-right { animation-name: sleigh-cross-back; }
 .sleigh-fly svg { display: block; width: 100%; height: auto; animation: sleigh-bob 3.4s ease-in-out infinite alternate;
   /* In de schaduw van de nacht: gedempt en donker, met alleen een zwakke koele maanlichtrand */
-  filter: brightness(.42) saturate(.55) contrast(.92) drop-shadow(0 0 5px rgba(150, 180, 225, .22)); opacity: .9; }
+  filter: brightness(.34) saturate(.5) contrast(.9) blur(.4px) drop-shadow(0 0 4px rgba(150, 180, 225, .2)); opacity: .82; }
 /* Rechte baan, constante snelheid */
 @keyframes sleigh-cross {
   0% { transform: translateX(-36cqw); opacity: 0; }
