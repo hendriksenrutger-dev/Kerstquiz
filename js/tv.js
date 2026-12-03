@@ -757,7 +757,7 @@ function runTitleSnow(c, stage, targets) {
 }
 
 /**
- * Af en toe (± elke 35–75 s) schiet er een vallende ster schuin door de nachtlucht, met een glinsterend
+ * Af en toe (± elke 35–75 s) schiet er links in beeld een vallende ster in een lange baan schuin door de nachtlucht, met een glinsterend
  * staartje en een heel zacht "ting". Wacht even als de kerstman vliegt of de titel verstuift.
  */
 function shootingStars() {
@@ -784,11 +784,12 @@ function shootStar(c) {
   const ctx = c.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0);
   const left = Math.random() < 0.5;                       // naar links of naar rechts omlaag
   const ang = (18 + Math.random() * 16) * Math.PI / 180;  // 18–34° omlaag
-  const dist = W * (0.2 + Math.random() * 0.12);
-  const x0 = W * (left ? 0.45 + Math.random() * 0.45 : 0.2 + Math.random() * 0.45);
-  const y0 = H * (0.03 + Math.random() * 0.16);
+  const dist = W * (0.3 + Math.random() * 0.1);           // lange baan
+  // links in beeld, in de donkere lucht naast de sneeuwbol
+  const x0 = W * (left ? 0.3 + Math.random() * 0.1 : 0.02 + Math.random() * 0.08);
+  const y0 = H * (0.03 + Math.random() * 0.14);
   const dx = Math.cos(ang) * (left ? -1 : 1), dy = Math.sin(ang);
-  const tail = W * 0.09, DUR = 1000 + Math.random() * 400;
+  const tail = W * 0.11, DUR = 1400 + Math.random() * 400;
   const sparks = [];
   // zacht ting, als een sterretje dat valt
   try {
