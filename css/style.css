@@ -1120,11 +1120,31 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 .brand-welcome .brand-script { font-size: max(110px, 16cqw); }
 /* "B&S" boven de naam: zelfde sierlijke letter, in goud */
 .welcome-bs {
+  position: relative; display: inline-block; line-height: 1; margin-bottom: 1.5cqh;
   font-family: 'Great Vibes', 'Snell Roundhand', 'Brush Script MT', cursive; font-weight: 400;
-  font-size: max(56px, 7cqw); line-height: 1; color: var(--gold);
-  text-shadow: 0 2px 18px rgba(0, 0, 0, .5); margin-bottom: 0;
-  -webkit-text-stroke: .035em currentColor;  /* vetter: de sierletter heeft geen vette variant */
+  font-size: max(84px, 10.5cqw);
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .6)) drop-shadow(0 0 22px rgba(255, 196, 80, .35));
+}
+/* Blinkend goud: verloop door de letters met een lichtstreep die er af en toe overheen glijdt */
+.bs-text {
+  background: linear-gradient(105deg, #9a6d1f 0%, #e0b24c 22%, #f7dc8a 34%, #fffbe8 40%, #f3cf6e 46%, #b8862c 62%, #e9c262 80%, #a87a25 100%);
+  background-size: 300% 100%; background-position: 100% 0;
+  display: inline-block; padding: .08em .3em .12em;  /* ruimte voor de uitlopers van de sierletter (anders wordt het goud afgesneden) */
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: .045em transparent;  /* vetter (sierletter heeft geen vette variant); doorzichtig zodat het goudverloop ook de rand vult */
   paint-order: stroke fill;
+  animation: bs-shine 5s ease-in-out infinite;
+}
+@keyframes bs-shine { 0%, 25% { background-position: 100% 0; } 75%, 100% { background-position: 0% 0; } }
+.bs-glint {
+  position: absolute; font-family: var(--sans); font-size: .22em; line-height: 1; color: #fffbe6;
+  text-shadow: 0 0 6px #fff, 0 0 14px #ffd768; opacity: 0; animation: bs-twinkle 5s ease-in-out infinite;
+}
+.bs-glint.g1 { top: .2em; right: .22em; animation-delay: 2.6s; }
+.bs-glint.g2 { bottom: .36em; left: .26em; animation-delay: 4.1s; font-size: .16em; }
+@keyframes bs-twinkle {
+  0%, 80%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); }
+  88% { opacity: 1; transform: scale(1.1) rotate(45deg); }
 }
 .welcome-brand .ornament { width: min(520px, 40cqw); }
 .welcome-hint {
