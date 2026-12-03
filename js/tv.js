@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=102';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=102';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=102';
+} from './common.js?v=103';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=103';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=103';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=102';
+} from './scoring.js?v=103';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -478,6 +478,7 @@ function renderWelcome() {
     globePhotos(),
     snowLayer(),
     sleighLayer(),
+    titleSnow(),
     h('button', { class: 'welcome-tap', 'aria-label': 'Verder naar de kamercode', onclick: go },
       h('div', { class: 'welcome-brand' }, sparkleBs(h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'))), brandTitle('brand-welcome'), ornament()))));
   // Alleen de naam in beeld: geen menu, geen knoppen. Na de tik verschijnt het menu weer (wachtruimte).
@@ -519,6 +520,149 @@ function snowLayer() {
   };
   requestAnimationFrame(frame);
   return c;
+}
+
+/**
+ * Om de 3–4 minuten verstuift de titel (B&S en Kerstquiz) tot sneeuw: een windvlaag waait van links
+ * naar rechts, de letters vallen uiteen in vlokjes die wegwaaien. Na een korte pauze waait de sneeuw
+ * terug, vormt de letters en verschijnen ze weer. Stopt vanzelf zodra het scherm weg is.
+ */
+function titleSnow() {
+  const c = h('canvas', { class: 'title-snow', 'aria-hidden': 'true' });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return c;
+  let shown = false;
+  const later = () => setTimeout(go, 180000 + Math.random() * 60000);
+  const go = () => {
+    if (!c.isConnected) { if (shown) return; setTimeout(go, 500); return; }
+    if (!shown) { shown = true; later(); return; }
+    if (document.hidden) { setTimeout(go, 5000); return; }
+    const stage = c.parentElement;
+    const targets = [stage.querySelector('.welcome-bs .bs-text'), stage.querySelector('.brand-welcome .brand-script')].filter(Boolean);
+    if (!targets.length) { later(); return; }
+    stage.classList.add('title-snowing');  // fonkelingen even uit zolang de letters weg zijn
+    runTitleSnow(c, stage, targets).then(() => { stage.classList.remove('title-snowing'); later(); });
+  };
+  go();
+  return c;
+}
+
+/** Sneeuwvlokje als kleine zachte stip (één keer getekend, daarna snel te kopiëren). */
+let snowDot = null;
+function snowSprite() {
+  if (snowDot) return snowDot;
+  snowDot = document.createElement('canvas');
+  snowDot.width = snowDot.height = 16;
+  const g = snowDot.getContext('2d');
+  const r = g.createRadialGradient(8, 8, 0, 8, 8, 8);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 16, 16);
+  return snowDot;
+}
+
+function runTitleSnow(c, stage, targets) {
+  return new Promise((done) => {
+    const sr = stage.getBoundingClientRect();
+    const W = Math.round(sr.width), H = Math.round(sr.height);
+    // 1. Vorm van de letters bepalen: tekst onzichtbaar natekenen in hetzelfde lettertype op dezelfde plek
+    const off = document.createElement('canvas'); off.width = W; off.height = H;
+    const o = off.getContext('2d');
+    o.fillStyle = o.strokeStyle = '#000';
+    const boxes = [];
+    for (const el of targets) {
+      const cs = getComputedStyle(el);
+      const range = document.createRange(); range.selectNodeContents(el);
+      const r = range.getBoundingClientRect();
+      boxes.push({ el, r });
+      o.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      if ('letterSpacing' in o && cs.letterSpacing !== 'normal') o.letterSpacing = cs.letterSpacing;
+      o.textBaseline = 'alphabetic'; o.textAlign = 'left';
+      const m = o.measureText(el.textContent);
+      const x = r.left - sr.left, y = r.top - sr.top + (m.fontBoundingBoxAscent || parseFloat(cs.fontSize) * 0.8);
+      o.fillText(el.textContent, x, y);
+      const sw = parseFloat(cs.webkitTextStrokeWidth) || 0;
+      if (sw) { o.lineWidth = sw; o.strokeText(el.textContent, x, y); }
+    }
+    const img = o.getImageData(0, 0, W, H).data;
+    let pts = [];
+    const step = 3;
+    for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) if (img[(y * W + x) * 4 + 3] > 120) pts.push([x, y]);
+    const MAX = 3600;
+    if (pts.length > MAX) pts = pts.sort(() => Math.random() - 0.5).slice(0, MAX);
+    if (!pts.length) { done(); return; }
+    const minX = Math.min(...boxes.map((b) => b.r.left - sr.left)) - 40;
+    const maxX = Math.max(...boxes.map((b) => b.r.right - sr.left)) + 40;
+    const span = maxX - minX;
+    const k = Math.max(0.6, W / 1280);  // windkracht schaalt mee met het scherm
+    const P = pts.map(([x, y]) => {
+      const f = (x - minX) / span;
+      return {
+        hx: x, hy: y, sz: (1.6 + Math.random() * 2.2) * Math.max(0.8, k * 0.9),
+        // verstuiven
+        tr: f * 1500 + Math.random() * 220, vx: (50 + Math.random() * 150) * k, vy: (-35 + Math.random() * 55) * k,
+        life: 1300 + Math.random() * 1200, ph: Math.random() * 6.28,
+        // terugkomen
+        ta: 900 + f * 1300 + Math.random() * 180, dur: 800 + Math.random() * 500,
+        sx: x - (110 + Math.random() * 220) * k, sy: y + (-90 + Math.random() * 180) * k,
+      };
+    });
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = Math.round(W * d); c.height = Math.round(H * d);
+    const ctx = c.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0);
+    const dot = snowSprite();
+    // Letters zichtbaar/onzichtbaar maken met een zachte rand die meeloopt met de wind
+    const mask = (p, hideLeft) => {
+      for (const { el } of boxes) {
+        const left = el.getBoundingClientRect().left - sr.left;
+        const a = p - left - 70, b = p - left;
+        const g = hideLeft ? `linear-gradient(90deg, transparent ${a}px, #000 ${b}px)` : `linear-gradient(90deg, #000 ${a}px, transparent ${b}px)`;
+        el.style.webkitMaskImage = g; el.style.maskImage = g;
+      }
+    };
+    const unmask = () => { for (const { el } of boxes) { el.style.webkitMaskImage = ''; el.style.maskImage = ''; } };
+    const OUT = 4200, GAP = 2000, IN = 3400;
+    const ease = (u) => 1 - Math.pow(1 - u, 3);
+    let t0 = 0;
+    const frame = (now) => {
+      if (!c.isConnected) { unmask(); done(); return; }
+      if (!t0) t0 = now;
+      const t = now - t0;
+      ctx.clearRect(0, 0, W, H);
+      if (t < OUT) {
+        mask(minX + (t / 1500) * span, true);
+        for (const q of P) {
+          const a = t - q.tr; if (a < 0) continue;
+          const al = 1 - a / q.life; if (al <= 0) continue;
+          const s = a / 1000;
+          const x = q.hx + q.vx * s * (1 + s * 0.9) + Math.sin(q.ph + s * 3) * 6 * k;
+          const y = q.hy + q.vy * s + Math.cos(q.ph + s * 2.4) * 5 * k;
+          ctx.globalAlpha = al * 0.95;
+          ctx.drawImage(dot, x - q.sz, y - q.sz, q.sz * 2, q.sz * 2);
+        }
+      } else if (t < OUT + GAP) {
+        mask(maxX + 100, true);
+      } else if (t < OUT + GAP + IN) {
+        const u = t - OUT - GAP;
+        mask(minX + ((u - 900) / 1300) * span, false);
+        for (const q of P) {
+          const st = q.ta - q.dur; if (u < st) continue;
+          if (u < q.ta) {
+            const v = ease((u - st) / q.dur);
+            const w = (1 - v) * 10 * k;
+            ctx.globalAlpha = 0.9 * Math.min(1, v * 1.6);
+            ctx.drawImage(dot, q.sx + (q.hx - q.sx) * v + Math.sin(q.ph + u / 260) * w - q.sz, q.sy + (q.hy - q.sy) * v + Math.cos(q.ph + u / 300) * w - q.sz, q.sz * 2, q.sz * 2);
+          } else {
+            const al = 1 - (u - q.ta) / 600; if (al <= 0) continue;
+            ctx.globalAlpha = 0.9 * al;
+            ctx.drawImage(dot, q.hx - q.sz, q.hy - q.sz, q.sz * 2, q.sz * 2);
+          }
+        }
+      } else {
+        unmask(); ctx.clearRect(0, 0, W, H); c.width = c.height = 0; done(); return;
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
 }
 
 /**
@@ -850,7 +994,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=102';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=103';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
