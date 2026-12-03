@@ -478,7 +478,7 @@ function renderWelcome() {
     snowLayer(),
     sleighLayer(),
     h('button', { class: 'welcome-tap', 'aria-label': 'Verder naar de kamercode', onclick: go },
-      h('div', { class: 'welcome-brand' }, h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'), h('span', { class: 'bs-glint g1' }, '✦'), h('span', { class: 'bs-glint g2' }, '✦')), brandTitle('brand-welcome'), ornament()))));
+      h('div', { class: 'welcome-brand' }, h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'), [1, 2, 3, 4, 5].map((k) => h('span', { class: `bs-flare f${k}` }))), brandTitle('brand-welcome'), ornament()))));
   // Alleen de naam in beeld: geen menu, geen knoppen. Na de tik verschijnt het menu weer (wachtruimte).
 }
 
