@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=97';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=97';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=97';
+} from './common.js?v=98';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=98';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=98';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=97';
+} from './scoring.js?v=98';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -475,6 +475,7 @@ function renderWelcome() {
   };
   mount(stage('screen-hero welcome',
     heroLayout(),
+    globePhotos(),
     snowLayer(),
     sleighLayer(),
     h('button', { class: 'welcome-tap', 'aria-label': 'Verder naar de kamercode', onclick: go },
@@ -557,6 +558,48 @@ const SLEIGH_SVG = `<svg viewBox="0 0 470 120" xmlns="http://www.w3.org/2000/svg
  <circle cx="434" cy="27" r="1" fill="#ffd2c8"/>
  <g fill="#fff6d8" opacity=".9"><circle cx="2" cy="74" r="2"/><circle cx="-14" cy="66" r="1.5"/><circle cx="-30" cy="76" r="1.2"/></g>
 </svg>`;
+
+/**
+ * De foto's van de "Wie is dit?"-vragen verschijnen om de beurt vaag in de sneeuwbol op het plein
+ * en faden weer uit. De bol staat in assets/hero.jpg (1600×900) op (807, 470) met straal ± 305 px;
+ * die plek wordt omgerekend naar het scherm (achtergrond: cover, 75% horizontaal, midden verticaal).
+ */
+const HERO = { w: 1600, h: 900, cx: 807, cy: 470, r: 305, posX: 0.75, posY: 0.5 };
+function globePhotos() {
+  const box = h('div', { class: 'globe-photos', 'aria-hidden': 'true' });
+  const paths = [...new Set(state.questions
+    .filter((q) => q.photo_path && /wie is dit/i.test(`${q.category || ''} ${q.text || ''}`))
+    .map((q) => q.photo_path))];
+  if (!paths.length) return box;
+  const place = () => {
+    const stageEl = box.parentElement;
+    if (!stageEl) return;
+    const W = stageEl.clientWidth; const H = stageEl.clientHeight;
+    const k = Math.max(W / HERO.w, H / HERO.h);
+    const x = (W - HERO.w * k) * HERO.posX + HERO.cx * k;
+    const y = (H - HERO.h * k) * HERO.posY + HERO.cy * k;
+    const d = HERO.r * k * 1.7;  // iets kleiner dan de bol, zodat de rand van het glas zichtbaar blijft
+    Object.assign(box.style, { left: `${x - d / 2}px`, top: `${y - d / 2}px`, width: `${d}px`, height: `${d}px` });
+  };
+  let urls = [];
+  let shown = false;
+  let order = [];
+  const next = () => {
+    if (!box.isConnected) { if (shown) return; setTimeout(next, 300); return; }
+    if (!shown) { shown = true; place(); window.addEventListener('resize', place); }
+    if (!urls.length) return;
+    if (!order.length) order = [...urls].sort(() => Math.random() - 0.5);  // elke ronde een andere volgorde
+    const img = h('img', { class: 'globe-photo', alt: '', src: order.pop() });
+    img.addEventListener('animationend', () => img.remove());
+    box.append(img);
+    setTimeout(next, 7500);
+  };
+  sb.storage.from('fotos').createSignedUrls(paths, SIGNED_URL_SECONDS).then(({ data }) => {
+    urls = (data || []).map((r) => r.signedUrl).filter(Boolean);
+    setTimeout(next, 1500);
+  }).catch(() => {});
+  return box;
+}
 
 /** Plekken (in % van het B&S-vak) die op de letters liggen: daar kan een lensflits oplichten. */
 const BS_SPOTS = [[20, 24], [34, 30], [26, 50], [36, 62], [12, 74], [22, 80], [49, 46], [52, 30], [55, 68],
@@ -780,7 +823,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=97';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=98';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 

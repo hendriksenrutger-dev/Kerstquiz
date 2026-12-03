@@ -1091,6 +1091,21 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 
 /* Welkomstscherm vóór de wachtruimte */
 .snow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+/* "Wie is dit?"-foto's vaag in de sneeuwbol: rond, zachte rand, faden in en uit */
+.globe-photos {
+  position: absolute; z-index: 0; pointer-events: none; border-radius: 50%; overflow: hidden;
+  -webkit-mask-image: radial-gradient(circle, #000 45%, transparent 70%); mask-image: radial-gradient(circle, #000 45%, transparent 70%);
+}
+.globe-photo {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  mix-blend-mode: screen; filter: saturate(.7) brightness(1.05) blur(.4px);
+  opacity: 0; animation: globe-photo 8s ease-in-out forwards;
+}
+@keyframes globe-photo {
+  0% { opacity: 0; transform: scale(1.06); }
+  30%, 62% { opacity: .55; }
+  100% { opacity: 0; transform: scale(1); }
+}
 /* Kerstman met slee en rendieren die af en toe door de lucht vliegt */
 .sleigh-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
 .sleigh-fly { position: absolute; left: 0; width: max(280px, 36cqw); animation: sleigh-cross 13s linear forwards; }
