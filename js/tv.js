@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=94';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=94';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=94';
+} from './common.js?v=95';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=95';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=95';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=94';
+} from './scoring.js?v=95';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -478,7 +478,7 @@ function renderWelcome() {
     snowLayer(),
     sleighLayer(),
     h('button', { class: 'welcome-tap', 'aria-label': 'Verder naar de kamercode', onclick: go },
-      h('div', { class: 'welcome-brand' }, h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'), h('span', { class: 'bs-glint g1' }, '✦'), h('span', { class: 'bs-glint g2' }, '✦')), brandTitle('brand-welcome'), ornament()))));
+      h('div', { class: 'welcome-brand' }, h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'), [1, 2, 3, 4, 5].map((k) => h('span', { class: `bs-flare f${k}` }))), brandTitle('brand-welcome'), ornament()))));
   // Alleen de naam in beeld: geen menu, geen knoppen. Na de tik verschijnt het menu weer (wachtruimte).
 }
 
@@ -760,7 +760,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=94';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=95';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
