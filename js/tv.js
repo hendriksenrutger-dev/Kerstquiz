@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=104';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=104';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=104';
+} from './common.js?v=105';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=105';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=105';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=104';
+} from './scoring.js?v=105';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -523,15 +523,15 @@ function snowLayer() {
 }
 
 /**
- * Om de 2 minuten verstuift de titel (B&S en Kerstquiz) tot sneeuw: een windvlaag waait van links
+ * Om de 1,5 minuut verstuift de titel (B&S en Kerstquiz) tot sneeuw: een windvlaag waait van links
  * naar rechts, de letters vallen uiteen in vlokjes die wegwaaien. Na een korte pauze waait de sneeuw
- * terug, vormt de letters en verschijnen ze weer. Stopt vanzelf zodra het scherm weg is.
+ * terug, vormt de letters en verschijnen ze weer, met het geluid van een windvlaag. Stopt vanzelf zodra het scherm weg is.
  */
 function titleSnow() {
   const c = h('canvas', { class: 'title-snow', 'aria-hidden': 'true' });
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return c;
   let shown = false;
-  const later = () => setTimeout(go, 120000);
+  const later = () => setTimeout(go, 90000);
   const go = () => {
     if (!c.isConnected) { if (shown) return; setTimeout(go, 500); return; }
     if (!shown) { shown = true; later(); return; }
@@ -544,6 +544,46 @@ function titleSnow() {
   };
   go();
   return c;
+}
+
+/** Windvlaag, in de browser gemaakt: ruis die aanzwelt en wegsterft, met een gierende fluittoon en laag gerommel; waait in stereo mee met de sneeuw. */
+function windGust(ac, dest, t0, dur, { gain = 0.5, panFrom = -0.8, panTo = 0.8, pitch = 1 } = {}) {
+  const len = Math.ceil((dur + 0.2) * ac.sampleRate);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  // roze-achtige ruis
+  let b0 = 0, b1 = 0, b2 = 0;
+  for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b0 = 0.997 * b0 + w * 0.029; b1 = 0.985 * b1 + w * 0.032; b2 = 0.95 * b2 + w * 0.048; d[i] = (b0 + b1 + b2 + w * 0.02) * 1.6; }
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+  const out = ac.createGain(); out.gain.value = 0;
+  // ruisende hoofdvlaag
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.9;
+  // gierende fluittoon
+  const wh = ac.createBiquadFilter(); wh.type = 'bandpass'; wh.Q.value = 14;
+  const whg = ac.createGain(); whg.gain.value = 0.55;
+  // laag gerommel
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
+  const lpg = ac.createGain(); lpg.gain.value = 0.7;
+  src.connect(bp); bp.connect(out);
+  src.connect(wh); wh.connect(whg); whg.connect(out);
+  src.connect(lp); lp.connect(lpg); lpg.connect(out);
+  if (pan) { out.connect(pan); pan.connect(dest); } else out.connect(dest);
+  const T = (f) => t0 + f * dur;
+  // aanzwellen, piek, wat nagolven, uitsterven
+  const g = out.gain;
+  g.setValueAtTime(0.0001, t0);
+  g.exponentialRampToValueAtTime(gain * 0.5, T(0.18));
+  g.linearRampToValueAtTime(gain, T(0.38));
+  g.linearRampToValueAtTime(gain * 0.7, T(0.52));
+  g.linearRampToValueAtTime(gain * 0.85, T(0.62));
+  g.exponentialRampToValueAtTime(0.0001, T(1));
+  const f = bp.frequency;
+  f.setValueAtTime(320 * pitch, t0); f.exponentialRampToValueAtTime(950 * pitch, T(0.38)); f.exponentialRampToValueAtTime(620 * pitch, T(0.6)); f.exponentialRampToValueAtTime(300 * pitch, T(1));
+  const w = wh.frequency;
+  w.setValueAtTime(520 * pitch, t0); w.exponentialRampToValueAtTime(1150 * pitch, T(0.4)); w.exponentialRampToValueAtTime(880 * pitch, T(0.55)); w.exponentialRampToValueAtTime(1020 * pitch, T(0.66)); w.exponentialRampToValueAtTime(480 * pitch, T(1));
+  if (pan) { pan.pan.setValueAtTime(panFrom, t0); pan.pan.linearRampToValueAtTime(panTo, T(1)); }
+  src.start(t0); src.stop(t0 + dur + 0.2);
 }
 
 /** Sneeuwvlokje als kleine zachte stip (één keer getekend, daarna snel te kopiëren). */
@@ -620,6 +660,18 @@ function runTitleSnow(c, stage, targets) {
     };
     const unmask = () => { for (const { el } of boxes) { el.style.webkitMaskImage = ''; el.style.maskImage = ''; } };
     const OUT = 4200, GAP = 2000, IN = 3400;
+    // Windgeluid: vlaag bij het verstuiven, zachtere vlaag bij het terugkomen
+    const ac = fxAudio();
+    const tStart = performance.now();
+    const blow = () => {
+      if (!ac || ac.state !== 'running') return;
+      const late = (performance.now() - tStart) / 1000;
+      try {
+        if (late < 1) windGust(ac, ac.destination, ac.currentTime + 0.05, 4.4 - late, { gain: 0.75, panFrom: -0.8, panTo: 0.8 });
+        windGust(ac, ac.destination, ac.currentTime + Math.max(0.05, (OUT + GAP) / 1000 + 0.2 - late), 3.4, { gain: 0.45, panFrom: -0.7, panTo: 0.1, pitch: 0.85 });
+      } catch { /* geen geluid */ }
+    };
+    if (ac?.state === 'running') blow(); else ac?.resume?.().then(blow).catch(() => {});
     const ease = (u) => 1 - Math.pow(1 - u, 3);
     let t0 = 0;
     const frame = (now) => {
@@ -994,7 +1046,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=104';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=105';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
