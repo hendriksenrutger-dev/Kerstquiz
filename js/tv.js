@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=112';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=112';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=112';
+} from './common.js?v=113';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=113';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=113';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=112';
+} from './scoring.js?v=113';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -872,9 +872,11 @@ function sleighLayer() {
     // Nooit twee tegelijk: in een achtergrondtabblad staan animaties stil terwijl de timer doorloopt.
     if (document.hidden || box.querySelector('.sleigh-fly')) { setTimeout(fly, 3000); return; }
     const g = document.createElement('div');
-    // ongeveer 4 op de 10 keer veel verder weg (kleiner, donkerder, waziger, trager), anders zoals altijd
-    g.className = `sleigh-fly${Math.random() < 0.5 ? ' from-right' : ''}${Math.random() < 0.4 ? ' far' : ''}`;
-    g.style.top = `${0.5 + Math.random() * 2.5}%`;  // helemaal bovenin, boven de naam langs
+    // soort vlucht: gewoon, ver weg, uit de verte naderbij, of de verte in
+    const r = Math.random();
+    const depth = r < 0.3 ? '' : r < 0.5 ? ' far' : r < 0.75 ? ' come' : ' go';
+    g.className = `sleigh-fly${Math.random() < 0.5 ? ' from-right' : ''}${depth}`;
+    g.style.top = `${2.5 + Math.random() * 2.5}%`;  // bovenin, boven de naam langs (ruimte voor het op en neer zweven)
     g.innerHTML = SLEIGH_SVG;
     g.addEventListener('animationend', (e) => { if (e.target === g) g.remove(); });
     box.append(g);
@@ -1203,7 +1205,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=112';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=113';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 

@@ -1142,12 +1142,30 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 .sleigh-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
 .sleigh-fly { position: absolute; left: 0; width: max(180px, 22cqw); animation: sleigh-cross 22s linear forwards; }
 .sleigh-fly.from-right { animation-name: sleigh-cross-back; }
-.sleigh-fly svg { display: block; width: 100%; height: auto; animation: sleigh-bob 3.4s ease-in-out infinite alternate;
+.sleigh-fly svg { display: block; width: 100%; height: auto; animation: sleigh-bob 4.6s ease-in-out infinite alternate;
   /* In de schaduw van de nacht: gedempt en donker, met alleen een zwakke koele maanlichtrand */
   filter: brightness(.34) saturate(.5) contrast(.9) blur(.4px) drop-shadow(0 0 4px rgba(150, 180, 225, .2)); opacity: .82; }
 /* Soms veel verder weg: kleiner, donkerder, waziger en trager */
 .sleigh-fly.far { width: max(110px, 13cqw); animation-duration: 32s; }
 .sleigh-fly.far svg { filter: brightness(.26) saturate(.4) contrast(.85) blur(.8px) drop-shadow(0 0 3px rgba(150, 180, 225, .15)); opacity: .7; }
+/* Uit de verte naderbij (of andersom): klein, donker en wazig ↔ groot en wat helderder, terwijl hij oversteekt */
+.sleigh-fly.come, .sleigh-fly.go { animation-duration: 26s; transform-origin: 50% 50%; }
+.sleigh-fly.come { animation-name: sleigh-cross, sleigh-come; animation-timing-function: linear, ease-in; }
+.sleigh-fly.go { animation-name: sleigh-cross, sleigh-go; animation-timing-function: linear, ease-out; }
+.sleigh-fly.from-right.come { animation-name: sleigh-cross-back, sleigh-come; }
+.sleigh-fly.from-right.go { animation-name: sleigh-cross-back, sleigh-go; }
+.sleigh-fly.come svg { animation: sleigh-bob 4.6s ease-in-out infinite alternate, sleigh-light-come 26s ease-in forwards; }
+.sleigh-fly.go svg { animation: sleigh-bob 4.6s ease-in-out infinite alternate, sleigh-light-go 26s ease-out forwards; }
+@keyframes sleigh-come { from { scale: .42; } to { scale: 1.12; } }
+@keyframes sleigh-go { from { scale: 1.12; } to { scale: .42; } }
+@keyframes sleigh-light-come {
+  from { filter: brightness(.24) saturate(.4) contrast(.85) blur(1px) drop-shadow(0 0 3px rgba(150, 180, 225, .12)); opacity: .6; }
+  to { filter: brightness(.38) saturate(.55) contrast(.9) blur(.3px) drop-shadow(0 0 4px rgba(150, 180, 225, .22)); opacity: .85; }
+}
+@keyframes sleigh-light-go {
+  from { filter: brightness(.38) saturate(.55) contrast(.9) blur(.3px) drop-shadow(0 0 4px rgba(150, 180, 225, .22)); opacity: .85; }
+  to { filter: brightness(.24) saturate(.4) contrast(.85) blur(1px) drop-shadow(0 0 3px rgba(150, 180, 225, .12)); opacity: .6; }
+}
 /* Vallende ster */
 .shooting-stars { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 /* Rechte baan, constante snelheid */
@@ -1161,9 +1179,10 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
   6% { opacity: 1; } 94% { opacity: 1; }
   100% { transform: translateX(-36cqw) scaleX(-1); opacity: 0; }
 }
+/* Rustig op en neer zweven tijdens het oversteken */
 @keyframes sleigh-bob {
-  from { transform: translateY(-.3cqh); }
-  to { transform: translateY(.3cqh); }
+  from { transform: translateY(-1.6cqh) rotate(-1.2deg); }
+  to { transform: translateY(1.6cqh) rotate(1.2deg); }
 }
 .welcome-tap {
   position: absolute; inset: 0; z-index: 1; border: 0; padding: 0; margin: 0; background: none; cursor: pointer;
