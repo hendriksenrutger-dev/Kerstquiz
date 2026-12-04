@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=112';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=112';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=112';
+} from './common.js?v=113';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=113';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=113';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=112';
+} from './scoring.js?v=113';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -872,9 +872,11 @@ function sleighLayer() {
     // Nooit twee tegelijk: in een achtergrondtabblad staan animaties stil terwijl de timer doorloopt.
     if (document.hidden || box.querySelector('.sleigh-fly')) { setTimeout(fly, 3000); return; }
     const g = document.createElement('div');
-    // ongeveer 4 op de 10 keer veel verder weg (kleiner, donkerder, waziger, trager), anders zoals altijd
-    g.className = `sleigh-fly${Math.random() < 0.5 ? ' from-right' : ''}${Math.random() < 0.4 ? ' far' : ''}`;
-    g.style.top = `${0.5 + Math.random() * 2.5}%`;  // helemaal bovenin, boven de naam langs
+    // soort vlucht: gewoon, ver weg, uit de verte naderbij, of de verte in
+    const r = Math.random();
+    const depth = r < 0.3 ? '' : r < 0.5 ? ' far' : r < 0.75 ? ' come' : ' go';
+    g.className = `sleigh-fly${Math.random() < 0.5 ? ' from-right' : ''}${depth}`;
+    g.style.top = `${2.5 + Math.random() * 2.5}%`;  // bovenin, boven de naam langs (ruimte voor het op en neer zweven)
     g.innerHTML = SLEIGH_SVG;
     g.addEventListener('animationend', (e) => { if (e.target === g) g.remove(); });
     box.append(g);
@@ -1203,7 +1205,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=112';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=113';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -1409,7 +1411,7 @@ function renderQuestion() {
 
   mount(stage('screen-plain', bgLayer(i, Boolean(photo)),
     safeFx(() => snowLayer({ cls: 'snow q-snow', density: 28000, speed: 0.6, alpha: 0.55 })),  // dunne sneeuw achter de vraag
-    view, safeFx(frostLayer)));
+    view, q.kind === 'meerkeuze' && safeFx(frostLayer)));  // ijsbloemen alleen bij meerkeuze
   fitQuestion();
   updateTimer();
 
@@ -2048,7 +2050,7 @@ function updateTimer() {
   safeFx(() => {
     const frost = document.querySelector('.stage .frost');
     if (!frost) return;
-    const f = everyone ? 0 : Math.max(0, Math.min(1, (10 - secondsLeft(g, q)) / 10));
+    const f = everyone ? 0 : Math.max(0, Math.min(1, (FROST_SECS - secondsLeft(g, q)) / FROST_SECS));
     frost.style.setProperty('--frost', (Number.isFinite(f) ? f : 0).toFixed(3));
   });
   // Iedereen heeft geantwoord: één keer per vraag een gouden fonkeling met sterrenstof-tingeling
@@ -2072,6 +2074,8 @@ function withSparkles(el) {
 // ---------------------------------------------------------------- effecten op het vraag- en antwoordscherm
 
 /** IJsbloemen: vertakte ijskristallen in de vier hoeken; zichtbaar naar mate --frost (0–1) oploopt. */
+const FROST_SECS = 15;  // ijsbloemen groeien in de laatste 15 seconden
+
 function frostLayer() {
   const c = h('canvas', { class: 'frost', 'aria-hidden': 'true' });
   let tries = 0;
@@ -2103,9 +2107,23 @@ function frostLayer() {
       g.addColorStop(0, 'rgba(225, 238, 255, .32)'); g.addColorStop(1, 'rgba(225, 238, 255, 0)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       ctx.shadowColor = 'rgba(190, 220, 255, .8)'; ctx.shadowBlur = 4;
-      for (let k = 0; k < 7; k++) {
-        const ang = a0 + 0.08 + (k / 6) * (Math.PI / 2 - 0.16) + (Math.random() - 0.5) * 0.15;
-        branch(cx, cy, ang, R * (0.28 + Math.random() * 0.22), 2.2, 0);
+      for (let k = 0; k < 9; k++) {
+        const ang = a0 + 0.08 + (k / 8) * (Math.PI / 2 - 0.16) + (Math.random() - 0.5) * 0.15;
+        branch(cx, cy, ang, R * (0.45 + Math.random() * 0.35), 2.6, 0);
+      }
+      ctx.shadowBlur = 0;
+    }
+    // langs de randen: waas en kristallen die naar het midden groeien
+    for (const [x0, y0, x1, y1, ang] of [[0, 0, W, 0, Math.PI / 2], [0, H, W, H, -Math.PI / 2], [0, 0, 0, H, 0], [W, 0, W, H, Math.PI]]) {
+      const len = x0 === x1 ? W : H;
+      const g = ctx.createLinearGradient(x0 === x1 ? x0 : 0, y0 === y1 ? y0 : 0, x0 === x1 ? (x0 ? W - len * 0.3 : len * 0.3) : 0, y0 === y1 ? (y0 ? H - len * 0.3 : len * 0.3) : 0);
+      g.addColorStop(0, 'rgba(225, 238, 255, .22)'); g.addColorStop(1, 'rgba(225, 238, 255, 0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.shadowColor = 'rgba(190, 220, 255, .8)'; ctx.shadowBlur = 4;
+      const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / (R * 0.32));
+      for (let k = 1; k < n; k++) {
+        const t = (k + (Math.random() - 0.5) * 0.6) / n;
+        branch(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, ang + (Math.random() - 0.5) * 0.7, R * (0.22 + Math.random() * 0.3), 2.2, 0);
       }
       ctx.shadowBlur = 0;
     }
