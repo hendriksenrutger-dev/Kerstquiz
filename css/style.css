@@ -1093,15 +1093,17 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 .snow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 /* ---- Effecten op het vraag- en antwoordscherm ---- */
 .q-snow { z-index: 0; }  /* tussen de achtergrond en de vraag */
-/* IJsbloemen: verschijnen vanuit de hoeken naar mate --frost oploopt (laatste 10 s) */
+/* IJsbloemen (alleen meerkeuze): groeien in de laatste 15 s vanaf de randen naar binnen;
+   een ovaal in het midden blijft vrij en krimpt tot rond de vraag en de antwoorden. */
 @property --frost { syntax: '<number>'; inherits: true; initial-value: 0; }
 .frost {
   position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none;
   --frost: 0; transition: --frost .3s linear;
-  --fr: calc(var(--frost) * 58cqh);
-  -webkit-mask-image: radial-gradient(circle at 0 0, #000 var(--fr), transparent calc(var(--fr) + 9cqh)), radial-gradient(circle at 100% 0, #000 var(--fr), transparent calc(var(--fr) + 9cqh)), radial-gradient(circle at 100% 100%, #000 var(--fr), transparent calc(var(--fr) + 9cqh)), radial-gradient(circle at 0 100%, #000 var(--fr), transparent calc(var(--fr) + 9cqh));
-  mask-image: radial-gradient(circle at 0 0, #000 var(--fr), transparent calc(var(--fr) + 9cqh)), radial-gradient(circle at 100% 0, #000 var(--fr), transparent calc(var(--fr) + 9cqh)), radial-gradient(circle at 100% 100%, #000 var(--fr), transparent calc(var(--fr) + 9cqh)), radial-gradient(circle at 0 100%, #000 var(--fr), transparent calc(var(--fr) + 9cqh));
-  opacity: calc(min(1, var(--frost) * 4) * .85);
+  --ex: calc((1 - var(--frost)) * 42cqw + 52cqw);
+  --ey: calc((1 - var(--frost)) * 42cqh + 44cqh);
+  -webkit-mask-image: radial-gradient(var(--ex) var(--ey) at 50% 52%, transparent 62%, #000 100%);
+  mask-image: radial-gradient(var(--ex) var(--ey) at 50% 52%, transparent 62%, #000 100%);
+  opacity: calc(min(1, var(--frost) * 3) * .9);
 }
 /* Gouden fonkelingen boven alles */
 .fx-sparkles { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
