@@ -210,6 +210,8 @@ function handleRemote(cmd) {
     if (btn) btn.click(); else toast('Nog even wachten: de tijd loopt nog');
   } else if (cmd.action === 'prev') {
     document.querySelector('#app .q-foot .btn-ghost, #app .btn-ghost')?.click();
+  } else if (cmd.action === 'egg') {
+    eggRemote?.();   // geheim in de kerstbol starten (of stoppen als het al loopt), alleen op het welkomstscherm
   } else if (cmd.action === 'replay') {
     document.querySelector('#app .intro-again')?.click();  // intro of geluidsfragment nog een keer
   }
@@ -483,6 +485,7 @@ function renderWelcome() {
     h('div', { class: 'welcome-brand' }, withSparkles(h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'))),
       brandTitle(`brand-welcome${borrel ? ' brand-borrel' : ''}`, borrel ? 'Kerstborrel' : undefined), ornament()));
   safeFx(() => egg.attach(tap));
+  reportScreen(borrel ? 'borrel' : 'quiz');
   mount(stage('screen-hero welcome',
     heroLayout(),
     safeFx(globePhotos),
@@ -1040,6 +1043,15 @@ function eggFrom(st) {
 }
 
 const EGG_HOLD_MS = 1000;
+let eggRemote = null;   // starten/stoppen vanaf de afstandsbediening (alleen zolang het welkomstscherm er staat)
+
+/** Laat de afstandsbediening weten welk welkomstscherm de tv toont (null = geen); alleen na 028. */
+function reportScreen(v) {
+  const g = state.game;
+  if (!g || !('tv_screen' in g) || (g.tv_screen || null) === v) return;
+  state.game = { ...g, tv_screen: v };
+  sb.from('games').update({ tv_screen: v }).eq('id', g.id).then(({ error }) => { if (error) console.warn(error); });
+}
 /**
  * Houd 1 seconde vast op de kerstbol: alle tekst verdwijnt, het hele beeld schudt, in de bol waait een
  * sneeuwstorm die langzaam gaat liggen en daarachter verschijnt de foto; het eigen geluid speelt.
@@ -1134,6 +1146,7 @@ function globeEgg() {
     return false;
   };
   window.addEventListener('resize', () => { if (box.isConnected) place(); });
+  eggRemote = () => { if (!box.isConnected) return; if (running) running.stop(); else start(); };
   return { el: box, attach, consume };
 }
 
@@ -1220,6 +1233,7 @@ function sparkleBs(box) {
 
 function renderLobby() {
   if (state.welcome) return renderWelcome();
+  reportScreen(null);
   const g = state.game;
   const url = joinUrl(g.code);
   const noQuestions = state.questions.length === 0;
