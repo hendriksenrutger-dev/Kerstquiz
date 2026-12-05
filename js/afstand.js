@@ -1,9 +1,10 @@
 // Afstandsbediening (#afstand): de telefoon van de quizmaster bedient de tv (tablet).
 // Ingelogd als beheerder. Een tik zet "volgende" of "vorige" in remote_commands;
 // de tv ziet dat direct en tikt zelf op zijn ▶- of ◀-knop.
-import { sb, h, mount, toast, loginForm, errorText, fetchQuestions, liveSync } from './common.js?v=124';
+import { sb, h, mount, toast, loginForm, errorText, fetchQuestions, liveSync } from './common.js?v=125';
+import { judgeOpen } from './scoring.js?v=125';
 
-const state = { game: null, questions: [], stop: null };
+const state = { game: null, questions: [], stop: null, judge: null };
 
 export async function startRemote() {
   document.body.className = 'phone remote-page';
@@ -88,6 +89,7 @@ function updateStatus() {
   if (el) el.textContent = statusText();
   const egg = document.getElementById('remote-egg');
   if (egg) egg.hidden = !onWelcome();
+  refreshJudge();
   const r = document.getElementById('remote-replay');
   if (r) r.hidden = !canReplay();
 }
@@ -106,6 +108,7 @@ function render() {
   const again = h('button', { class: 'remote-again', id: 'remote-replay', hidden: !canReplay() }, '♪ Nog een keer');
   const egg = h('button', { class: 'remote-again remote-egg', id: 'remote-egg', hidden: !onWelcome() }, '🔮 Geheim in de kerstbol');
   egg.addEventListener('click', () => send('egg', egg));
+  const judge = h('section', { class: 'rj', id: 'remote-judge', hidden: true });
   prev.addEventListener('click', () => send('prev', prev));
   nxt.addEventListener('click', () => send('next', nxt));
   again.addEventListener('click', () => send('replay', again));
@@ -116,7 +119,86 @@ function render() {
     h('p', { class: 'remote-status', id: 'remote-status' }, statusText()),
     again,
     egg,
+    judge,
     h('div', { class: 'remote-buttons' }, nxt, prev),
     h('p', { class: 'muted small center' }, '▶ doet hetzelfde als de gouden knop op de tablet, ◀ hetzelfde als "Vorige". Op het startscherm start 🔮 het geheim in de kerstbol (nog een keer tikken = stoppen).'),
   ));
+  state.judge = null;
+  refreshJudge();
+}
+
+// ---------------------------------------------------------------- ingezonden antwoorden beoordelen
+
+/** Open vraag in de antwoordenronde? Dan de ingezonden antwoorden laden en tonen (tik = goed/fout omzetten). */
+async function refreshJudge(force = false) {
+  const el = document.getElementById('remote-judge');
+  if (!el) return;
+  const g = state.game;
+  const q = g?.status === 'answers' ? state.questions.find((x) => x.id === g.current_question_id) : null;
+  if (!q || q.kind !== 'open') { state.judge = null; el.hidden = true; el.replaceChildren(); return; }
+  if (!force && state.judge?.qid === q.id) return;
+  const qid = q.id;
+  state.judge = { qid, loading: true };
+  el.hidden = false;
+  el.replaceChildren(h('p', { class: 'muted center' }, 'Antwoorden laden…'));
+  const [ans, key, ov] = await Promise.all([
+    sb.from('answers').select('player_id, text_answer').eq('game_id', g.id).eq('question_id', qid),
+    sb.from('question_answers').select('correct_texts').eq('question_id', qid).maybeSingle(),
+    sb.from('overrides').select('normalized, correct').eq('game_id', g.id).eq('question_id', qid),
+  ]);
+  if (state.judge?.qid !== qid) return;
+  const err = ans.error || key.error || ov.error;
+  if (err) { el.replaceChildren(h('p', { class: 'muted center' }, errorText(err))); return; }
+  state.judge = {
+    qid, q,
+    answers: ans.data || [],
+    correct: key.data?.correct_texts || [],
+    overrides: new Map((ov.data || []).map((o) => [o.normalized, o.correct])),
+  };
+  drawJudge();
+}
+
+function drawJudge() {
+  const el = document.getElementById('remote-judge');
+  const j = state.judge;
+  if (!el || !j?.q) return;
+  const groups = judgeOpen(j.answers, j.correct, j.overrides);
+  const good = groups.filter((g) => g.correct).reduce((n, g) => n + g.count, 0);
+  el.replaceChildren(
+    h('h2', { class: 'rj-title' }, 'Ingezonden antwoorden'),
+    h('p', { class: 'rj-key' }, '✓ ', j.correct[0] || '(geen goed antwoord ingevuld)'),
+    h('p', { class: 'muted small center' }, groups.length ? `${good} goed · tik op een antwoord om het goed of fout te rekenen` : 'Niemand heeft deze vraag beantwoord.'),
+    h('div', { class: 'rj-list' }, groups.map((g) => h('button', {
+      class: `rj-item ${g.correct ? 'rj-good' : 'rj-bad'} ${g.overridden ? 'rj-changed' : ''}`,
+      'aria-pressed': String(g.correct),
+      onclick: (e) => toggleGroup(g, e.currentTarget),
+    },
+      h('span', { class: 'rj-mark', 'aria-hidden': 'true' }, g.correct ? '✓' : '✗'),
+      h('span', { class: 'rj-text' }, g.display),
+      h('span', { class: 'rj-count' }, `×${g.count}`),
+      h('span', { class: 'rj-reason' }, g.overridden ? 'door jou omgezet' : g.reasonText),
+    ))),
+  );
+}
+
+async function toggleGroup(g, btn) {
+  const j = state.judge;
+  btn.disabled = true;
+  const value = !g.correct;
+  // gelijk aan het automatische oordeel → omzetting weghalen
+  const { error } = value === g.auto
+    ? await sb.from('overrides').delete()
+      .eq('game_id', state.game.id).eq('question_id', j.qid).eq('normalized', g.normalized)
+    : await sb.from('overrides').upsert(
+      { game_id: state.game.id, question_id: j.qid, normalized: g.normalized, correct: value },
+      { onConflict: 'game_id,question_id,normalized' },
+    );
+  btn.disabled = false;
+  if (error) return toast(errorText(error));
+  if (state.judge !== j) return;
+  if (value === g.auto) j.overrides.delete(g.normalized); else j.overrides.set(g.normalized, value);
+  drawJudge();
+  // de tv werkt zijn scherm bij ("✓ … spelers goed")
+  const { error: e2 } = await sb.from('remote_commands').insert({ game_id: state.game.id, action: 'judged' });
+  if (e2) toast('Opgeslagen, maar de tv kreeg geen seintje: ' + errorText(e2));
 }

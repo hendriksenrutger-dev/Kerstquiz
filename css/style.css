@@ -827,6 +827,8 @@ body.beheer {
 .winner-body > * { background: var(--text); color: var(--bg); border-radius: 16px; padding: 10px 18px; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
 .winner-trophy { font-size: 72px; background: none !important; padding: 0 !important; }
 .winner-title { font-family: var(--serif); font-size: 40px; font-weight: 700; }
+.my-place { margin: 0; font: 700 40px var(--serif); color: var(--gold-light); }
+.my-points { margin: 0; font-size: 24px; font-weight: 700; }
 .winner-name { font-size: 24px; font-weight: 700; }
 @keyframes winflash { from { background: var(--good); } to { background: #2E8B57; } }
 .beheer .b-tiebreak { padding: 2px 10px; border-radius: 999px; font-size: .8em; font-weight: 600; background: #FBEFD5; color: #7A5612; }
@@ -1472,6 +1474,24 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 }
 .remote-again[hidden] { display: none; }
 .remote-egg { border-color: #9fc4ff; background: rgba(120, 170, 255, .14); color: #dbe8ff; font-size: 24px; padding: 20px 14px; }
+/* Afstandsbediening: ingezonden antwoorden beoordelen */
+.rj[hidden] { display: none; }
+.rj { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--border); border-radius: 16px; padding: 12px; background: rgba(0, 0, 0, .18); }
+.rj-title { margin: 0; text-align: center; font: 700 20px var(--serif); color: var(--gold-light); }
+.rj-key { margin: 0; text-align: center; font-weight: 700; font-size: 18px; color: #bff0c8; }
+.rj-list { display: flex; flex-direction: column; gap: 6px; max-height: 46dvh; overflow-y: auto; }
+.rj-item {
+  display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: 'm t c' 'm r r'; align-items: center; gap: 2px 10px;
+  text-align: left; border-radius: 12px; padding: 10px 12px; border: 2px solid transparent; font: inherit; color: var(--text); cursor: pointer; touch-action: manipulation;
+}
+.rj-item:disabled { opacity: .6; }
+.rj-good { background: rgba(60, 170, 90, .22); border-color: rgba(90, 200, 120, .55); }
+.rj-bad { background: rgba(200, 60, 60, .18); border-color: rgba(220, 90, 90, .45); }
+.rj-changed { box-shadow: 0 0 0 2px var(--gold) inset; }
+.rj-mark { grid-area: m; font-size: 22px; font-weight: 700; }
+.rj-text { grid-area: t; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.rj-count { grid-area: c; color: var(--muted); font-weight: 700; }
+.rj-reason { grid-area: r; font-size: 13px; color: var(--muted); }
 
 /* Beheer: vraag wel/niet in de quiz */
 .q-active { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: .85em; font-weight: 600; cursor: pointer; padding: 2px 10px 2px 6px; border-radius: 999px; background: #E5EFE8; color: var(--b-green-2); }
