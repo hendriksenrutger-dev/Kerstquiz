@@ -1174,13 +1174,26 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 }
 .globe-egg.ge-run { visibility: visible; opacity: 1; transition: opacity .5s ease; }
 .globe-egg.ge-out { opacity: 0; transition: opacity 1.2s ease; }
-.ge-photo, .ge-snow, .ge-glass { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ge-photo, .ge-fog, .ge-snow, .ge-glass { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ge-photo { background: center 32% / cover no-repeat; opacity: 0; }
 .ge-run .ge-photo { animation: ge-photo 4.5s ease-out forwards; }
 @keyframes ge-photo {
   0%, 22% { opacity: 0; filter: blur(10px) brightness(1.3); transform: scale(1.12); }
-  100% { opacity: 1; filter: none; transform: scale(1); }
+  100% { opacity: 1; filter: blur(1.8px) saturate(.92); transform: scale(1); }
 }
+/* beslagen glas: grote delen wazig en melkig (onregelmatige vlekken), in het midden wat helderder */
+.ge-fog {
+  opacity: 0;
+  background: rgba(228, 236, 246, .17);
+  -webkit-backdrop-filter: blur(9px) brightness(1.05); backdrop-filter: blur(9px) brightness(1.05);
+  --fog: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300' preserveAspectRatio='none'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.2 0 0 0 -1.05'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23f)'/%3E%3C/svg%3E");
+  -webkit-mask-image: radial-gradient(ellipse 30% 26% at 50% 44%, rgba(0, 0, 0, .35) 0%, #000 75%), var(--fog);
+  mask-image: radial-gradient(ellipse 30% 26% at 50% 44%, rgba(0, 0, 0, .35) 0%, #000 75%), var(--fog);
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.ge-run .ge-fog { animation: ge-fog 4.5s ease-out forwards; }
+@keyframes ge-fog { 0%, 30% { opacity: 0; } 100% { opacity: 1; } }
 /* glans van het glas over de foto */
 .ge-glass {
   background:
@@ -1192,18 +1205,20 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 .egg-on .welcome-tap, .egg-on .title-snow, .egg-on .sleigh-layer, .egg-on .globe-photos, .egg-on .corner { opacity: 0; }
 .welcome-tap { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 /* het hele beeld schudt (als een sneeuwbol in je hand), de bol precies mee */
+.polestar { transition: opacity .25s ease; }
 .egg-shake .polestar { opacity: 0; }   /* eigen draaipunt: zou los van de foto schudden */
 .egg-shake .hero-bg, .egg-shake .globe-egg { animation: egg-shake 1.7s cubic-bezier(.36, .07, .19, .97) both; }
 @keyframes egg-shake {
-  0% { transform: scale(1.05); }
-  8% { transform: scale(1.05) translate(-1.6%, .6%) rotate(-1.6deg); }
-  18% { transform: scale(1.05) translate(1.8%, -.8%) rotate(1.8deg); }
+  /* in- en uitlopen vanaf de gewone stand (geen sprong bij begin en eind); tijdens het schudden iets ingezoomd zodat de randen niet zichtbaar worden */
+  0% { transform: none; }
+  7% { transform: scale(1.045) translate(-1.2%, .4%) rotate(-1.2deg); }
+  17% { transform: scale(1.05) translate(1.7%, -.8%) rotate(1.7deg); }
   28% { transform: scale(1.05) translate(-1.5%, .9%) rotate(-1.4deg); }
   40% { transform: scale(1.05) translate(1.2%, -.5%) rotate(1.1deg); }
-  54% { transform: scale(1.05) translate(-.8%, .4%) rotate(-.7deg); }
-  70% { transform: scale(1.05) translate(.4%, -.2%) rotate(.35deg); }
-  86% { transform: scale(1.05) translate(-.15%, 0) rotate(-.1deg); }
-  100% { transform: scale(1.05); }
+  54% { transform: scale(1.04) translate(-.8%, .4%) rotate(-.7deg); }
+  70% { transform: scale(1.025) translate(.4%, -.2%) rotate(.35deg); }
+  86% { transform: scale(1.01) translate(-.12%, 0) rotate(-.1deg); }
+  100% { transform: none; }
 }
 /* Kerstman met slee en rendieren die af en toe door de lucht vliegt */
 .sleigh-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
