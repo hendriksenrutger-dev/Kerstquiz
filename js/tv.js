@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=116';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=116';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=116';
+} from './common.js?v=117';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=117';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=117';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=116';
+} from './scoring.js?v=117';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -721,7 +721,7 @@ function runTitleSnow(c, stage, targets) {
       if (!ac || ac.state !== 'running') return;
       const late = (performance.now() - tStart) / 1000;
       try {
-        if (late < 1) windGust(ac, ac.destination, ac.currentTime + 0.05, 4.4 - late, { gain: 0.5, panFrom: -0.8, panTo: 0.8, tail: 2 });
+        if (late < 1) windGust(ac, ac.destination, ac.currentTime + 0.05, 4.4 - late, { gain: 0.3, panFrom: -0.8, panTo: 0.8, tail: 2 });
         // bij het weer verschijnen van de letters: zacht hoog tingeling, als sterrenstof
         stardust(ac, ac.destination, ac.currentTime + Math.max(0.05, (OUT + GAP + 900) / 1000 - late), { gain: 3 });
       } catch { /* geen geluid */ }
@@ -1237,7 +1237,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=116';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=117';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
