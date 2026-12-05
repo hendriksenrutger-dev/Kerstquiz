@@ -2,9 +2,9 @@
 // spelinstellingen en een spel starten. Licht thema; werkt op iPad en iPhone.
 import {
   sb, h, mount, toast, LETTERS, errorText, loginForm, parseSpotify, cleanSpotifyLink, spotifyPlayer, SCARE_SECONDS,
-} from './common.js?v=125';
-import { parseNumber, formatNumber } from './scoring.js?v=125';
-import { addTestPlayers } from './proef.js?v=125';
+} from './common.js?v=126';
+import { parseNumber, formatNumber } from './scoring.js?v=126';
+import { addTestPlayers } from './proef.js?v=126';
 
 const TREE_CATEGORY = 'Van wie is deze kerstboom?';
 const WHO_CATEGORY = 'Wie is dit?';
@@ -524,6 +524,8 @@ function settingsCard() {
   const hasMusic = 'start_music' in state.settings;
   const startMusic = spotifyField(state.settings.start_music || '', { label: 'Muziek bij de start (wachtruimte en "Zo werkt het")' });
   const endMusic = spotifyField(state.settings.end_music || '', { label: 'Muziek bij het einde (eindstand en mooiste kerstboom)' });
+  const hasPause = 'pause_music' in state.settings;
+  const pauseMusic = spotifyField(state.settings.pause_music || '', { label: 'Muziek bij de pauze (scherm "De antwoorden", na de laatste vraag)' });
   const musicBtn = h('button', { class: 'btn btn-green', type: 'submit' }, 'Muziek opslaan');
   const hasCountdown = 'countdown_seconds' in state.settings;
   const cdSecs = h('input', { type: 'number', inputmode: 'numeric', min: '3', max: '600', step: '1', value: state.settings.countdown_seconds ? String(state.settings.countdown_seconds) : '', placeholder: 'geen', class: 'input-short' });
@@ -610,16 +612,20 @@ function settingsCard() {
             e.preventDefault();
             const start = startMusic.value();
             const end = endMusic.value();
-            if (start === false || end === false) return toast('Een Spotify-link wordt niet herkend.');
+            const pause = hasPause ? pauseMusic.value() : null;
+            if (start === false || end === false || pause === false) return toast('Een Spotify-link wordt niet herkend.');
+            const row = { start_music: start, end_music: end };
+            if (hasPause) row.pause_music = pause;
             musicBtn.disabled = true;
-            const { error } = await sb.from('settings').update({ start_music: start, end_music: end }).eq('id', 1);
+            const { error } = await sb.from('settings').update(row).eq('id', 1);
             musicBtn.disabled = false;
             if (error) return toast(errorText(error));
-            Object.assign(state.settings, { start_music: start, end_music: end });
+            Object.assign(state.settings, row);
             toast('Muziek opgeslagen');
           },
         },
           startMusic.el,
+          hasPause ? pauseMusic.el : h('p', { class: 'hint b-warning' }, 'Voer supabase/030_pauzemuziek.sql uit in Supabase om muziek bij de pauze in te stellen.'),
           endMusic.el,
           h('p', { class: 'hint' }, 'Op de tv verschijnt onderin een kleine speler; tik op ▶ om te starten. Laat een veld leeg voor geen muziek.'),
           musicBtn,

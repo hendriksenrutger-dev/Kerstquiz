@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=125';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=125';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=125';
+} from './common.js?v=126';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=126';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=126';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=125';
+} from './scoring.js?v=126';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -79,7 +79,7 @@ async function afterLogin() {
     prepareScareAudio(state.questions);  // alleen als er een schrik in de quiz zit
     // Muziek bij de start en het einde (Beheer → Spelinstellingen); ontbreekt de tabel/kolom, dan geen muziek.
     const { data: settings } = await sb.from('settings').select('*').eq('id', 1).maybeSingle();
-    state.music = { start: settings?.start_music || null, end: settings?.end_music || null, countdown: settings?.countdown_music || null };
+    state.music = { start: settings?.start_music || null, end: settings?.end_music || null, countdown: settings?.countdown_music || null, pause: settings?.pause_music || null };
     state.countdownSecs = settings?.countdown_seconds || 0;  // 0 = geen aftelscherm
     state.countdownStart = settings?.countdown_music_start || 0;
     state.countdownBpm = settings?.countdown_bpm || 0;
@@ -355,7 +355,9 @@ async function next() {
   const last = state.questions.length - 1;
   if (g.status === 'question') {
     if (i >= 0 && i < last && (i + 1) % INTERIM_EVERY === 0) return setState('tussenstand', state.questions[i].id);
-    return i < last ? goTo('question', i + 1) : setState('answers');
+    if (i < last) return goTo('question', i + 1);
+    playMusic(state.music?.pause);  // pauze: binnen de tik starten
+    return setState('answers');
   }
   if (g.status === 'tussenstand') return goTo('question', i + 1);
   if (g.status === 'answers') {
@@ -404,7 +406,9 @@ async function previous() {
   if (g.status === 'answers') {
     if (!g.current_question_id) return goTo('question', last);
     const n = answerIndex(i - 1, -1);
-    return n != null ? goTo('answers', n) : setState('answers');
+    if (n != null) return goTo('answers', n);
+    playMusic(state.music?.pause);  // terug naar de pauze
+    return setState('answers');
   }
   if (g.status === 'tussenstand') return goTo('question', i);
   if (i > 0 && i % INTERIM_EVERY === 0) return setState('tussenstand', state.questions[i - 1].id);
@@ -443,6 +447,7 @@ function render() {
   if (g.status === 'question' && !g.current_question_id && state.countdown) bgMusic(state.music?.countdown || null);
   else if (g.status === 'lobby' || (g.status === 'question' && !g.current_question_id)) bgMusic(state.music?.start);
   else if (g.status === 'tree') bgMusic(state.music?.end);
+  else if (g.status === 'answers' && !g.current_question_id) bgMusic(state.music?.pause || null);  // pauze: "De antwoorden"
   else if (g.status !== 'final') bgMusic(null); // bij de eindstand beslist renderScoreboard
   setTimeout(syncPlayers, 1500);  // na de wissel: volgende spelers laden, oude opruimen
   if (g.status === 'lobby') return renderLobby();
@@ -1432,7 +1437,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=125';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=126';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -2610,7 +2615,7 @@ async function reloadQuestions() {
   try {
     const { data: st } = await sb.from('settings').select('*').eq('id', 1).maybeSingle();
     if (st) {
-      state.music = { start: st.start_music || null, end: st.end_music || null, countdown: st.countdown_music || null };
+      state.music = { start: st.start_music || null, end: st.end_music || null, countdown: st.countdown_music || null, pause: st.pause_music || null };
       state.countdownSecs = st.countdown_seconds || 0;
       state.countdownStart = st.countdown_music_start || 0;
       state.countdownBpm = st.countdown_bpm || 0;
@@ -2710,6 +2715,7 @@ function syncPlayers() {
   const keepMusic = new Set([
     early && state.music?.start, early && state.music?.countdown,
     late && state.music?.end,
+    (st === 'question' || st === 'tussenstand' || st === 'answers') && state.music?.pause,
   ].filter(Boolean));
   if (previewId) return;
   for (const l of keepMusic) musicPlayer(l);
