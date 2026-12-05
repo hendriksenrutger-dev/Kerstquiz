@@ -485,7 +485,7 @@ function renderWelcome() {
     safeFx(titleSnow),
     h('button', { class: 'welcome-tap', 'aria-label': borrel ? 'Verder naar de Kerstquiz' : 'Verder naar de kamercode', onclick: go },
       h('div', { class: 'welcome-brand' }, withSparkles(h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'))),
-        brandTitle('brand-welcome', borrel ? 'Kerstborrel' : undefined), ornament()))));
+        brandTitle(`brand-welcome${borrel ? ' brand-borrel' : ''}`, borrel ? 'Kerstborrel' : undefined), ornament()))));
   // Alleen de naam in beeld: geen menu, geen knoppen. Na de tik verschijnt het menu weer (wachtruimte).
 }
 
