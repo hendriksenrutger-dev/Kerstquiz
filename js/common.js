@@ -635,7 +635,7 @@ function musicDebug() {
 // ---------- Versie (altijd de nieuwste versie laden) ----------
 
 // Bij elke nieuwe versie ophogen, samen met version.txt en de ?v=… in index.html en de imports.
-export const APP_VERSION = '113';
+export const APP_VERSION = '114';
 
 /**
  * GitHub Pages en Safari bewaren bestanden een tijd in de cache. Is er een nieuwere
@@ -671,9 +671,9 @@ export const QUIZ_NAME = 'Kerstquiz';
 export const QUIZ_SUBTITLE = '';
 
 /** Titel "Kerstquiz" in sierlijk schrift, met eventueel een ondertitel in goud eronder. */
-export function brandTitle(extraClass = '') {
-  return h('h1', { class: `brand ${extraClass}`, 'aria-label': QUIZ_NAME },
-    h('span', { class: 'brand-script', 'aria-hidden': 'true' }, 'Kerstquiz'),
+export function brandTitle(extraClass = '', text = QUIZ_NAME) {
+  return h('h1', { class: `brand ${extraClass}`, 'aria-label': text },
+    h('span', { class: 'brand-script', 'aria-hidden': 'true' }, text),
     QUIZ_SUBTITLE && h('span', { class: 'brand-bs', 'aria-hidden': 'true' }, QUIZ_SUBTITLE));
 }
 
