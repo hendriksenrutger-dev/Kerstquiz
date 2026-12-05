@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=117';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=117';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=117';
+} from './common.js?v=118';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=118';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=118';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=117';
+} from './scoring.js?v=118';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -877,7 +877,9 @@ function sleighLayer() {
     const g = document.createElement('div');
     // soort vlucht: gewoon, ver weg, uit de verte naderbij, of de verte in
     const r = Math.random();
-    const depth = r < 0.3 ? '' : r < 0.5 ? ' far' : r < 0.75 ? ' come' : ' go';
+    // af en toe (1 op de 6) recht op de kijker af tot hij het beeld vult, met "Ho ho ho!"
+    if (r < 1 / 6) { zoomPast(box); setTimeout(fly, 60000 + Math.random() * 40000); return; }
+    const depth = r < 0.4 ? '' : r < 0.55 ? ' far' : r < 0.78 ? ' come' : ' go';
     g.className = `sleigh-fly${Math.random() < 0.5 ? ' from-right' : ''}${depth}`;
     g.style.top = `${2.5 + Math.random() * 2.5}%`;  // bovenin, boven de naam langs (ruimte voor het op en neer zweven)
     g.innerHTML = waveSleighSvg();
@@ -892,6 +894,58 @@ function sleighLayer() {
   };
   fly();
   return box;
+}
+
+/** De slee komt uit de verte recht op de kijker af, vult het hele beeld en schiet langs de camera weg; vlak voor het langsvliegen: "Ho ho ho!". */
+const ZOOM_MS = 8000;
+function zoomPast(box) {
+  const g = document.createElement('div');
+  g.className = `sleigh-fly zoom${Math.random() < 0.5 ? ' from-right' : ''}`;
+  g.innerHTML = waveSleighSvg();
+  g.addEventListener('animationend', (e) => { if (e.target === g) { g.remove(); box.classList.remove('front'); } });
+  box.classList.add('front');  // even vóór de titel langs
+  box.append(g);
+  const ac = fxAudio();
+  const say = () => { try { if (ac?.state === 'running' && g.isConnected) hoHoHo(ac, ac.destination, ac.currentTime + 0.02, { gain: 0.6 }); } catch { /* geen geluid */ } };
+  setTimeout(say, ZOOM_MS * 0.6);
+}
+
+/** "Ho ho ho!" met een diepe kerstmanstem: stembron (zaagtand met lichte vibrato) door de klinkerfilters van een "o", met een ademstoot "h" ervoor. */
+function hoHoHo(ac, dest, t0, { gain = 0.6, pan = 0 } = {}) {
+  const out = ac.createGain(); out.gain.value = gain;
+  let node = out;
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; out.connect(p); node = p; }
+  // kleine galm: een paar weerkaatsingen
+  const dry = ac.createGain(); dry.gain.value = 1; node.connect(dry); dry.connect(dest);
+  for (const [dt, g] of [[0.07, 0.22], [0.13, 0.14], [0.21, 0.08]]) {
+    const d = ac.createDelay(1); d.delayTime.value = dt; const gg = ac.createGain(); gg.gain.value = g;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+    node.connect(d); d.connect(lp); lp.connect(gg); gg.connect(dest);
+  }
+  // klinkerfilters "o" (warm, donker)
+  const formants = [[420, 6, 1], [780, 7, 0.55], [2500, 9, 0.12], [3300, 10, 0.06]];
+  const vowel = ac.createGain();
+  const bank = formants.map(([f, q, g]) => { const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; const gg = ac.createGain(); gg.gain.value = g * 3; vowel.connect(b); b.connect(gg); gg.connect(out); return b; });
+  const body = ac.createBiquadFilter(); body.type = 'lowpass'; body.frequency.value = 600; const bg = ac.createGain(); bg.gain.value = 0.35; vowel.connect(body); body.connect(bg); bg.connect(out);
+  // ruis voor de "h"
+  const nb = ac.createBuffer(1, ac.sampleRate * 0.4, ac.sampleRate); const ch = nb.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+  const syl = [[0, 0.30, 118, 100], [0.46, 0.30, 112, 95], [0.92, 0.62, 116, 82]];  // start, duur, toon begin → eind
+  for (const [st, dur, f0, f1] of syl) {
+    const t = t0 + st;
+    // "h": ademruis door de klinkerfilters
+    const n = ac.createBufferSource(); n.buffer = nb;
+    const ng = ac.createGain(); ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(0.5, t + 0.04); ng.gain.linearRampToValueAtTime(0.12, t + 0.1); ng.gain.linearRampToValueAtTime(0, t + 0.16);
+    n.connect(ng); ng.connect(vowel); n.start(t); n.stop(t + 0.2);
+    // stem
+    const o = ac.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0, t + 0.06); o.frequency.exponentialRampToValueAtTime(f1, t + 0.06 + dur);
+    const vib = ac.createOscillator(); vib.frequency.value = 5.2; const vg = ac.createGain(); vg.gain.value = 2.2; vib.connect(vg); vg.connect(o.frequency);
+    const og = ac.createGain();
+    og.gain.setValueAtTime(0, t + 0.05); og.gain.linearRampToValueAtTime(0.55, t + 0.11); og.gain.setValueAtTime(0.55, t + dur * 0.6);
+    og.gain.exponentialRampToValueAtTime(0.001, t + 0.06 + dur);
+    o.connect(og); og.connect(vowel);
+    o.start(t + 0.05); o.stop(t + 0.1 + dur); vib.start(t + 0.05); vib.stop(t + 0.1 + dur);
+  }
 }
 
 /**
@@ -1237,7 +1291,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=117';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=118';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 

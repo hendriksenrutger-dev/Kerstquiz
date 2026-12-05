@@ -1206,6 +1206,55 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
   6% { opacity: 1; } 94% { opacity: 1; }
   100% { transform: translateX(-36cqw) scaleX(-1); opacity: 0; }
 }
+/* Recht op de kijker af: uit de verte steeds groter (en lichter) tot hij het beeld vult, dan langs de camera weg */
+.sleigh-layer.front { z-index: 3; }
+.sleigh-fly.zoom { left: 50%; top: 34%; translate: -50% -50%; animation: sleigh-zoom 8s linear forwards; }
+.sleigh-fly.zoom.from-right { animation-name: sleigh-zoom-back; }
+.sleigh-fly.zoom svg { animation: sleigh-bob 4.6s ease-in-out infinite alternate, sleigh-light-zoom 8s cubic-bezier(.7, 0, .9, .6) forwards; }
+@keyframes sleigh-zoom {
+  0% { transform: translate(-29.9cqw, -15.8cqh) scale(0.117, 0.117); opacity: 0; }
+  8% { transform: translate(-25.5cqw, -14.4cqh) scale(0.132, 0.132); opacity: 1; }
+  16% { transform: translate(-21.3cqw, -13.1cqh) scale(0.151, 0.151); opacity: 1; }
+  24% { transform: translate(-17.4cqw, -11.8cqh) scale(0.178, 0.178); opacity: 1; }
+  32% { transform: translate(-13.8cqw, -10.4cqh) scale(0.216, 0.216); opacity: 1; }
+  40% { transform: translate(-10.4cqw, -9.0cqh) scale(0.274, 0.274); opacity: 1; }
+  48% { transform: translate(-7.3cqw, -7.5cqh) scale(0.374, 0.374); opacity: 1; }
+  56% { transform: translate(-4.4cqw, -5.8cqh) scale(0.592, 0.592); opacity: 1; }
+  62% { transform: translate(-2.3cqw, -3.9cqh) scale(1.050, 1.050); opacity: 1; }
+  68% { transform: translate(0.1cqw, -0.7cqh) scale(2.125, 2.125); opacity: 1; }
+  74% { transform: translate(1.8cqw, 1.7cqh) scale(2.783, 2.783); opacity: 1; }
+  80% { transform: translate(3.0cqw, 4.2cqh) scale(3.539, 3.539); opacity: 1; }
+  86% { transform: translate(3.9cqw, 7.2cqh) scale(4.500, 4.500); opacity: 1; }
+  92% { transform: translate(5.0cqw, 10.9cqh) scale(5.825, 5.825); opacity: 1; }
+  96% { transform: translate(6.0cqw, 14.1cqh) scale(7.053, 7.053); opacity: 1; }
+  98.5% { transform: translate(6.9cqw, 16.6cqh) scale(8.042, 8.042); opacity: 0.5; }
+  100% { transform: translate(7.5cqw, 18.3cqh) scale(8.750, 8.750); opacity: 0; }
+}
+@keyframes sleigh-zoom-back {
+  0% { transform: translate(29.9cqw, -15.8cqh) scale(-0.117, 0.117); opacity: 0; }
+  8% { transform: translate(25.5cqw, -14.4cqh) scale(-0.132, 0.132); opacity: 1; }
+  16% { transform: translate(21.3cqw, -13.1cqh) scale(-0.151, 0.151); opacity: 1; }
+  24% { transform: translate(17.4cqw, -11.8cqh) scale(-0.178, 0.178); opacity: 1; }
+  32% { transform: translate(13.8cqw, -10.4cqh) scale(-0.216, 0.216); opacity: 1; }
+  40% { transform: translate(10.4cqw, -9.0cqh) scale(-0.274, 0.274); opacity: 1; }
+  48% { transform: translate(7.3cqw, -7.5cqh) scale(-0.374, 0.374); opacity: 1; }
+  56% { transform: translate(4.4cqw, -5.8cqh) scale(-0.592, 0.592); opacity: 1; }
+  62% { transform: translate(2.3cqw, -3.9cqh) scale(-1.050, 1.050); opacity: 1; }
+  68% { transform: translate(-0.1cqw, -0.7cqh) scale(-2.125, 2.125); opacity: 1; }
+  74% { transform: translate(-1.8cqw, 1.7cqh) scale(-2.783, 2.783); opacity: 1; }
+  80% { transform: translate(-3.0cqw, 4.2cqh) scale(-3.539, 3.539); opacity: 1; }
+  86% { transform: translate(-3.9cqw, 7.2cqh) scale(-4.500, 4.500); opacity: 1; }
+  92% { transform: translate(-5.0cqw, 10.9cqh) scale(-5.825, 5.825); opacity: 1; }
+  96% { transform: translate(-6.0cqw, 14.1cqh) scale(-7.053, 7.053); opacity: 1; }
+  98.5% { transform: translate(-6.9cqw, 16.6cqh) scale(-8.042, 8.042); opacity: 0.5; }
+  100% { transform: translate(-7.5cqw, 18.3cqh) scale(-8.750, 8.750); opacity: 0; }
+}
+@keyframes sleigh-light-zoom {
+  0% { filter: brightness(.26) saturate(.4) blur(.8px); opacity: .7; }
+  50% { opacity: 1; }
+  100% { filter: brightness(.85) saturate(.9) blur(0); opacity: 1; }
+}
+
 /* Golf door de span: van het voorste rendier via de andere rendieren naar de slee */
 .sleigh-fly .sw { animation: sleigh-wave 1.6s ease-in-out infinite alternate; animation-delay: calc(var(--d) * .3s - 4s); }
 @keyframes sleigh-wave { from { transform: translateY(-5.5px); } to { transform: translateY(5.5px); } }
