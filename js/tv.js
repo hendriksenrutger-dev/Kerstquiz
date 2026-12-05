@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=124';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=124';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=124';
+} from './common.js?v=125';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=125';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=125';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=124';
+} from './scoring.js?v=125';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -173,6 +173,7 @@ async function openGame(game) {
   render();
 
   let debounce;
+  let needPlayers = false, needAnswers = false;
   state.stopSync = liveSync(
     `tv-${game.id}`,
     [
@@ -188,8 +189,15 @@ async function openGame(game) {
         state.game = payload.new;
         if (changedScreen) { loadAnswered().then(render); return; }
       }
+      // Alleen ophalen wat veranderd is (een nieuw antwoord: alleen de antwoorden; een nieuwe speler: alleen de spelers)
+      if (payload.table === 'players') needPlayers = true; else if (payload.table === 'answers') needAnswers = true;
+      else { needPlayers = true; needAnswers = true; }
       clearTimeout(debounce);
-      debounce = setTimeout(refreshCounts, 250);
+      debounce = setTimeout(() => {
+        const p = needPlayers, a = needAnswers;
+        needPlayers = false; needAnswers = false;
+        refreshCounts(p, a);
+      }, 250);
     },
     refreshAll,
   );
@@ -210,6 +218,8 @@ function handleRemote(cmd) {
     if (btn) btn.click(); else toast('Nog even wachten: de tijd loopt nog');
   } else if (cmd.action === 'prev') {
     document.querySelector('#app .q-foot .btn-ghost, #app .btn-ghost')?.click();
+  } else if (cmd.action === 'judged') {
+    reloadOverrides();
   } else if (cmd.action === 'egg') {
     eggRemote?.();   // geheim in de kerstbol starten (of stoppen als het al loopt), alleen op het welkomstscherm
   } else if (cmd.action === 'replay') {
@@ -234,8 +244,8 @@ async function refreshAll() {
   if (changedScreen) render(); else updateCounts();
 }
 
-async function refreshCounts() {
-  await Promise.all([loadPlayers(), loadAnswered()]);
+async function refreshCounts(players = true, answers = true) {
+  await Promise.all([players && loadPlayers(), answers && loadAnswered()]);
   updateCounts();
 }
 
@@ -328,8 +338,10 @@ async function setState(status, questionId = null, photoUrl = null) {
   });
   if (error) { toast(errorText(error)); return; }
   state.game = data;
-  await loadAnswered();
+  // Meteen het nieuwe scherm tonen (de telefoons zijn het ook al); het aantal antwoorden komt er direct achteraan.
+  state.answered = 0;
   render();
+  loadAnswered().then(updateCounts).catch(() => {});
   // spelers/filmpjes van het vorige scherm meteen weghalen (niet wachten op de controle elke seconde)
   requestAnimationFrame(() => { placeDeck(); placeVideos(); });
 }
@@ -1420,7 +1432,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=124';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=125';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -1747,7 +1759,9 @@ async function renderScoreboard() {
   const winners = needsSchifting ? null : info.winners;
   const upd = { winners };
   if (state.prank !== undefined) upd.prank = Boolean(winners) && state.prank;
-  if (JSON.stringify(winners) !== JSON.stringify(state.game.winners ?? null) || ('prank' in upd && upd.prank !== Boolean(state.game.prank))) {
+  // Eigen score op elke telefoon (029): naam, punten en plaats van iedereen, pas als de uitslag vaststaat
+  if ('ranking' in state.game) upd.ranking = winners ? info.rows.map((r) => ({ name: r.name, score: r.points, place: r.place })) : null;
+  if (Object.keys(upd).some((k) => JSON.stringify(upd[k] ?? null) !== JSON.stringify(state.game[k] ?? null))) {
     sb.from('games').update(upd).eq('id', state.game.id).then(({ error }) => { if (!error) Object.assign(state.game, upd); });
   }
 
@@ -2115,49 +2129,22 @@ function revealChoice(q, correct) {
 }
 
 function revealOpen(q, key, groups, hideCard = false) {
-  // De ingezonden antwoorden staan standaard dicht; de quizmaster kan ze openklappen om iets goed/fout te rekenen.
-  const open = state.showGroups === q.id;
-  const list = groups.length
-    ? h('div', { class: 'groups' }, groups.map((g) => h('button', {
-      class: `group ${g.correct ? 'group-good' : 'group-bad'} ${g.overridden ? 'group-overridden' : ''}`,
-      'aria-pressed': String(g.correct),
-      title: 'Tik om goed/fout om te zetten',
-      onclick: () => toggleGroup(q, g),
-    },
-      h('span', { class: `mark ${g.correct ? 'mark-good' : 'mark-bad'}`, 'aria-hidden': 'true' }, g.correct ? '✓' : '✗'),
-      h('span', { class: 'group-text' }, g.display),
-      h('span', { class: 'group-count' }, `×${g.count}`),
-      h('span', { class: 'group-reason' }, g.reasonText),
-    )))
-    : h('p', { class: 'muted small' }, 'Niemand heeft deze vraag beantwoord.');
+  // De ingezonden antwoorden staan niet op de tv: die beoordeelt de quizmaster op de afstandsbediening (#afstand).
   return h('div', { class: 'open-answer' },
     !hideCard && h('div', { class: 'answer-card' },
       h('span', { class: 'mark mark-good', 'aria-hidden': 'true' }, '✓'),
       h('span', { class: 'answer-card-text' }, (key.correct_texts || [])[0] || ''),
     ),
-    groups.length > 0 && h('button', {
-      class: 'link groups-toggle',
-      onclick: () => { state.showGroups = open ? null : q.id; renderReveal(); },
-    }, open ? 'Ingezonden antwoorden verbergen ▴' : `Ingezonden antwoorden bekijken (${groups.length}) ▾`),
-    open && list,
-    open && groups.length > 0 && h('p', { class: 'muted small' }, 'Tik op een antwoord om het goed of fout te rekenen.'),
   );
 }
 
-async function toggleGroup(q, g) {
+/** Afstandsbediening heeft een antwoord goed/fout gezet: de omzettingen opnieuw ophalen en het scherm bijwerken. */
+async function reloadOverrides() {
   const r = state.reveal;
-  const value = !g.correct;
-  const auto = g.auto;
-  // gelijk aan het automatische oordeel → omzetting weghalen
-  const { error } = value === auto
-    ? await sb.from('overrides').delete()
-      .eq('game_id', state.game.id).eq('question_id', q.id).eq('normalized', g.normalized)
-    : await sb.from('overrides').upsert(
-      { game_id: state.game.id, question_id: q.id, normalized: g.normalized, correct: value },
-      { onConflict: 'game_id,question_id,normalized' },
-    );
-  if (error) return toast(errorText(error));
-  if (value === auto) r.overrides.delete(g.normalized); else r.overrides.set(g.normalized, value);
+  if (state.game?.status !== 'answers' || !r) return;
+  const { data, error } = await sb.from('overrides').select('normalized, correct').eq('game_id', state.game.id).eq('question_id', r.qid);
+  if (error || state.reveal !== r || state.game.status !== 'answers') return;
+  r.overrides = new Map((data || []).map((o) => [o.normalized, o.correct]));
   renderReveal();
 }
 

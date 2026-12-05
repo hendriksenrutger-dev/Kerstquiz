@@ -2,9 +2,9 @@
 import {
   sb, h, mount, toast, load, save, LETTERS, syncClock, secondsLeft,
   fetchQuestions, fetchGame, errorText, liveSync, brandTitle, inScarePhase,
-} from './common.js?v=124';
-import { parseNumber, formatNumber } from './scoring.js?v=124';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=124';
+} from './common.js?v=125';
+import { parseNumber, formatNumber } from './scoring.js?v=125';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=125';
 
 const PLAYER_KEY = 'kerstquiz_speler';
 
@@ -145,7 +145,7 @@ async function render() {
     }
   }
   const timeUp = q ? secondsLeft(g, q) <= 0 : false;
-  const key = `${g.status}|${g.current_question_id}|${g.question_started_at}|${timeUp}|${g.photo_url || ''}|${g.video_url || ''}|${q ? inScarePhase(g, q) : ''}|${(g.tiebreak_names || []).join(',')}|${JSON.stringify(g.winners || null)}|${g.prank ? 1 : 0}|${prankClosed() ? 1 : 0}`;
+  const key = `${g.status}|${g.current_question_id}|${g.question_started_at}|${timeUp}|${g.photo_url || ''}|${g.video_url || ''}|${q ? inScarePhase(g, q) : ''}|${(g.tiebreak_names || []).join(',')}|${JSON.stringify(g.winners || null)}|${g.prank ? 1 : 0}|${prankClosed() ? 1 : 0}|${JSON.stringify(myRank() || null)}`;
   if (key === state.screen) return;
   state.screen = key;
   state.timeUp = timeUp;
@@ -156,9 +156,12 @@ async function render() {
   if (g.status === 'schifting' && q && !inTiebreak()) return renderSchiftingWatch();
   if (['final', 'tree'].includes(g.status)) {
     const win = myWin();
-    if (win) return renderWinner(win.place);
+    if (win) return renderWinner(win.place, myRank()?.score);
     // Grap (aan te zetten in Beheer): wie niet in de top 3 staat, krijgt een nep-betaling te zien.
     if (g.prank && Array.isArray(g.winners) && g.winners.length && !prankClosed()) return renderPrank();
+    // Daarna (of zonder grap meteen): je eigen score en plaats
+    const mine = myRank();
+    if (mine) return renderMyScore(mine);
     if (g.prank && Array.isArray(g.winners) && g.winners.length) return renderLookUp('🎄', 'Bedankt voor het meedoen! Kijk naar het grote scherm');
   }
   if (asking && q) {
@@ -485,6 +488,26 @@ function renderLookUp(icon = '★', text = 'Kijk naar het grote scherm') {
 const sameName = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 const inTiebreak = () => (state.game.tiebreak_names || []).some((n) => sameName(n, state.player.name));
 const myWin = () => (Array.isArray(state.game.winners) ? state.game.winners : []).find((w) => sameName(w.name, state.player.name));
+/** Mijn regel uit de eindstand (029): { name, score, place } */
+const myRank = () => (Array.isArray(state.game?.ranking) ? state.game.ranking : []).find((r) => state.player && sameName(r.name, state.player.name));
+const pointsText = (n) => `${n} ${n === 1 ? 'punt' : 'punten'}`;
+
+/** Eigen score na de uitslag: plaats en punten. */
+function renderMyScore(r) {
+  const all = state.game.ranking;
+  const shared = all.filter((x) => x.place === r.place).length > 1;
+  mount(h('div', { class: 'phone-page' },
+    h('header', { class: 'p-top' }, h('span', {}), h('span', {}), h('span', { class: 'p-name' }, state.player.name)),
+    h('div', { class: 'phone-body center stack my-score' },
+      h('div', { class: 'done-icon', 'aria-hidden': 'true' }, '🎄'),
+      h('p', { class: 'big' }, 'Bedankt voor het meedoen!'),
+      h('p', { class: 'my-place' }, `Jij bent ${shared ? 'gedeeld ' : ''}${r.place}e`),
+      h('p', { class: 'muted' }, `van de ${all.length} spelers`),
+      h('p', { class: 'my-points' }, pointsText(r.score)),
+      h('p', { class: 'muted' }, 'Kijk naar het grote scherm.'),
+    ),
+  ));
+}
 
 /** Schiftingsvraag voor anderen: meekijken. */
 function renderSchiftingWatch() {
@@ -500,13 +523,14 @@ function renderSchiftingWatch() {
 }
 
 /** Winnaar: groen knipperend scherm. */
-function renderWinner(place) {
+function renderWinner(place, score) {
   const label = place === 1 ? '1e' : place === 2 ? '2e' : `${place}e`;
   mount(h('div', { class: 'phone-page winner-page', role: 'status' },
     h('div', { class: 'phone-body center stack winner-body' },
       h('div', { class: 'winner-trophy', 'aria-hidden': 'true' }, '🏆'),
       h('p', { class: 'winner-title' }, `Jij staat ${label}!`),
       h('p', { class: 'winner-name' }, state.player.name),
+      score != null && h('p', { class: 'my-points' }, pointsText(score)),
       h('p', { class: 'lead' }, 'Gefeliciteerd! Kijk naar het grote scherm.'),
     ),
   ));
