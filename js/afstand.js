@@ -1,7 +1,7 @@
 // Afstandsbediening (#afstand): de telefoon van de quizmaster bedient de tv (tablet).
 // Ingelogd als beheerder. Een tik zet "volgende" of "vorige" in remote_commands;
 // de tv ziet dat direct en tikt zelf op zijn ▶- of ◀-knop.
-import { sb, h, mount, toast, loginForm, errorText, fetchQuestions, liveSync } from './common.js?v=122';
+import { sb, h, mount, toast, loginForm, errorText, fetchQuestions, liveSync } from './common.js?v=123';
 
 const state = { game: null, questions: [], stop: null };
 
@@ -58,7 +58,10 @@ function statusText() {
   const i = state.questions.findIndex((q) => q.id === g.current_question_id);
   const n = state.questions.length;
   switch (g.status) {
-    case 'lobby': return 'Welkom / wachtruimte';
+    case 'lobby':
+      if (g.tv_screen === 'borrel') return 'Startscherm: Kerstborrel';
+      if (g.tv_screen === 'quiz') return 'Startscherm: Kerstquiz';
+      return 'tv_screen' in g ? 'Wachtruimte' : 'Welkom / wachtruimte';
     case 'question': return i >= 0 ? `Vraag ${i + 1} van ${n}` : 'Uitleg / aftellen';
     case 'tussenstand': return 'Tussenstand';
     case 'answers': return i >= 0 ? `Antwoord ${i + 1} van ${n}` : 'De antwoorden';
@@ -77,9 +80,14 @@ function canReplay() {
   return Boolean(q && ((q.media_url && q.media_seconds) || q.audio_path));
 }
 
+/** Staat de tv op een welkomstscherm? Dan kan het geheim in de kerstbol. */
+const onWelcome = () => state.game?.status === 'lobby' && Boolean(state.game?.tv_screen);
+
 function updateStatus() {
   const el = document.getElementById('remote-status');
   if (el) el.textContent = statusText();
+  const egg = document.getElementById('remote-egg');
+  if (egg) egg.hidden = !onWelcome();
   const r = document.getElementById('remote-replay');
   if (r) r.hidden = !canReplay();
 }
@@ -96,6 +104,8 @@ function render() {
   const prev = h('button', { class: 'remote-btn remote-prev', 'aria-label': 'Vorige' }, '◀');
   const nxt = h('button', { class: 'remote-btn remote-next', 'aria-label': 'Volgende' }, '▶');
   const again = h('button', { class: 'remote-again', id: 'remote-replay', hidden: !canReplay() }, '♪ Nog een keer');
+  const egg = h('button', { class: 'remote-again remote-egg', id: 'remote-egg', hidden: !onWelcome() }, '🔮 Geheim in de kerstbol');
+  egg.addEventListener('click', () => send('egg', egg));
   prev.addEventListener('click', () => send('prev', prev));
   nxt.addEventListener('click', () => send('next', nxt));
   again.addEventListener('click', () => send('replay', again));
@@ -105,7 +115,8 @@ function render() {
       h('button', { class: 'link', onclick: afterLogin }, 'Vernieuwen')),
     h('p', { class: 'remote-status', id: 'remote-status' }, statusText()),
     again,
+    egg,
     h('div', { class: 'remote-buttons' }, nxt, prev),
-    h('p', { class: 'muted small center' }, '▶ doet hetzelfde als de gouden knop op de tablet, ◀ hetzelfde als "Vorige".'),
+    h('p', { class: 'muted small center' }, '▶ doet hetzelfde als de gouden knop op de tablet, ◀ hetzelfde als "Vorige". Op het startscherm start 🔮 het geheim in de kerstbol (nog een keer tikken = stoppen).'),
   ));
 }
