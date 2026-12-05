@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=114';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=114';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=114';
+} from './common.js?v=115';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=115';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=115';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=114';
+} from './scoring.js?v=115';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -880,13 +880,42 @@ function sleighLayer() {
     const depth = r < 0.3 ? '' : r < 0.5 ? ' far' : r < 0.75 ? ' come' : ' go';
     g.className = `sleigh-fly${Math.random() < 0.5 ? ' from-right' : ''}${depth}`;
     g.style.top = `${2.5 + Math.random() * 2.5}%`;  // bovenin, boven de naam langs (ruimte voor het op en neer zweven)
-    g.innerHTML = SLEIGH_SVG;
+    g.innerHTML = waveSleighSvg();
+    if (depth === ' come' || depth === ' go') {
+      // in een bocht: schuin gekanteld, soms van onder en soms van boven gezien
+      g.style.setProperty('--ax', ((Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.4)).toFixed(2));
+      g.style.setProperty('--ay', Math.random() < 0.5 ? '-1' : '1');
+    }
     g.addEventListener('animationend', (e) => { if (e.target === g) g.remove(); });
     box.append(g);
     setTimeout(fly, 60000 + Math.random() * 40000);  // om de 1 à 1⅔ minuut
   };
   fly();
   return box;
+}
+
+/**
+ * De slee met een golvende beweging: elk onderdeel (rendierpaar, teugels, slee) krijgt een eigen
+ * vertraging (--d), oplopend van het voorste rendier naar de slee, zodat er een golf doorheen loopt.
+ */
+function waveSleighSvg() {
+  if (waveSleighSvg.html) return waveSleighSvg.html;
+  const t = document.createElement('div');
+  t.innerHTML = SLEIGH_SVG;
+  const svg = t.querySelector('svg');
+  for (const el of [...svg.children]) {
+    if (el.tagName.toLowerCase() === 'defs') continue;
+    const tr = /translate\(\s*(-?[\d.]+)/.exec(el.getAttribute('transform') || '');
+    const mv = /M\s*(-?[\d.]+)/.exec(el.getAttribute('d') || '');
+    const x = tr ? Number(tr[1]) : mv ? Number(mv[1]) : -4;   // zonder positie: het sterrenstof achter de slee
+    const w = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    w.setAttribute('class', 'sw');
+    w.setAttribute('style', `--d:${Math.max(0, (414 - x) / 78).toFixed(2)}`);
+    el.replaceWith(w);
+    w.append(el);
+  }
+  waveSleighSvg.html = t.innerHTML;
+  return waveSleighSvg.html;
 }
 
 /** Kerstman in een glanzende rode slee met gouden ijzers en cadeauzak, met vier paar rendieren (met schaduw en kleurverloop, zonder omlijning) met rood tuig en gouden belletjes. De rendieren galopperen met buigende knieën (strekken, afzetten, opvouwen) en een meekantelend lijf, elk paar in een eigen ritme. */
@@ -1208,7 +1237,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=114';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=115';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
