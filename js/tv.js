@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=117';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=117';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=117';
+} from './common.js?v=118';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=118';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=118';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=117';
+} from './scoring.js?v=118';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -877,7 +877,9 @@ function sleighLayer() {
     const g = document.createElement('div');
     // soort vlucht: gewoon, ver weg, uit de verte naderbij, of de verte in
     const r = Math.random();
-    const depth = r < 0.3 ? '' : r < 0.5 ? ' far' : r < 0.75 ? ' come' : ' go';
+    // af en toe (1 op de 6) recht op de kijker af tot Rudolph bijna het hele beeld vult
+    if (r < 1 / 6) { zoomPast(box); setTimeout(fly, 60000 + Math.random() * 40000); return; }
+    const depth = r < 0.4 ? '' : r < 0.55 ? ' far' : r < 0.78 ? ' come' : ' go';
     g.className = `sleigh-fly${Math.random() < 0.5 ? ' from-right' : ''}${depth}`;
     g.style.top = `${2.5 + Math.random() * 2.5}%`;  // bovenin, boven de naam langs (ruimte voor het op en neer zweven)
     g.innerHTML = waveSleighSvg();
@@ -893,6 +895,58 @@ function sleighLayer() {
   fly();
   return box;
 }
+
+/**
+ * De slee komt uit de verte aanvliegen, maakt een bocht en draait recht naar de kijker toe; dan zie je Rudolph van voren
+ * (kop met rode neus) razendsnel tot bijna beeldvullend naderen, en daarna is het gewone scherm terug.
+ */
+function zoomPast(box) {
+  const w = h('div', { class: `sleigh-zoom${Math.random() < 0.5 ? ' from-right' : ''}` });
+  const side = h('div', { class: 'zs' }); side.innerHTML = waveSleighSvg();
+  const front = h('div', { class: 'zf' }); front.innerHTML = RUDOLPH_SVG;
+  w.append(side, front);
+  front.addEventListener('animationend', (e) => { if (e.target === front) { w.remove(); box.classList.remove('front'); } });
+  box.classList.add('front');  // even vóór de titel langs
+  box.append(w);
+}
+
+/** Rudolph van voren: kop met gewei, oren, ogen, lichte snoet, rood tuig met gouden bel en een gloeiende rode neus. */
+const RUDOLPH_SVG = `<svg viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+  <radialGradient id="rh" cx=".5" cy=".38" r=".62"><stop offset="0" stop-color="#a8774a"/><stop offset=".6" stop-color="#875a33"/><stop offset="1" stop-color="#5a381c"/></radialGradient>
+  <radialGradient id="rm" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#e3c49a"/><stop offset="1" stop-color="#b48a5c"/></radialGradient>
+  <radialGradient id="rn" cx=".38" cy=".32" r=".7"><stop offset="0" stop-color="#ff9a9a"/><stop offset=".35" stop-color="#f0203a"/><stop offset="1" stop-color="#8c0014"/></radialGradient>
+  <radialGradient id="rg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff2a3c" stop-opacity=".55"/><stop offset=".45" stop-color="#ff2a3c" stop-opacity=".18"/><stop offset="1" stop-color="#ff2a3c" stop-opacity="0"/></radialGradient>
+  <linearGradient id="ra" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#b8996c"/><stop offset="1" stop-color="#efe0c0"/></linearGradient>
+  <radialGradient id="re" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#3a2414"/><stop offset="1" stop-color="#0d0805"/></radialGradient>
+  <linearGradient id="rs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ec3346"/><stop offset="1" stop-color="#8c0a1c"/></linearGradient>
+  <radialGradient id="rb" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff0b8"/><stop offset=".5" stop-color="#e2ae45"/><stop offset="1" stop-color="#8a5c14"/></radialGradient>
+ </defs>
+ <g fill="none" stroke="url(#ra)" stroke-width="11">
+  <path d="M150 128 C138 96 118 70 92 44"/><path d="M128 88 C108 84 88 76 70 62"/><path d="M110 64 C112 44 110 28 104 14"/><path d="M96 50 C80 42 64 30 52 16"/>
+  <path d="M250 128 C262 96 282 70 308 44"/><path d="M272 88 C292 84 312 76 330 62"/><path d="M290 64 C288 44 290 28 296 14"/><path d="M304 50 C320 42 336 30 348 16"/>
+ </g>
+ <g>
+  <path d="M132 150 C96 140 66 150 46 172 C74 186 108 184 136 172 Z" fill="url(#rh)"/>
+  <path d="M126 157 C102 152 82 158 68 170 C88 176 110 176 128 168 Z" fill="#d9a98a"/>
+  <path d="M268 150 C304 140 334 150 354 172 C326 186 292 184 264 172 Z" fill="url(#rh)"/>
+  <path d="M274 157 C298 152 318 158 332 170 C312 176 290 176 272 168 Z" fill="#d9a98a"/>
+ </g>
+ <path d="M200 112 C252 112 282 140 284 188 C286 236 270 270 258 300 C246 334 226 356 200 356 C174 356 154 334 142 300 C130 270 114 236 116 188 C118 140 148 112 200 112 Z" fill="url(#rh)"/>
+ <path d="M200 236 C238 236 256 262 256 296 C256 332 232 352 200 352 C168 352 144 332 144 296 C144 262 162 236 200 236 Z" fill="url(#rm)"/>
+ <g>
+  <ellipse cx="160" cy="200" rx="17" ry="21" fill="#fff8ee"/><ellipse cx="162" cy="203" rx="12" ry="15" fill="url(#re)"/><circle cx="157" cy="196" r="4.5" fill="#fff"/>
+  <ellipse cx="240" cy="200" rx="17" ry="21" fill="#fff8ee"/><ellipse cx="238" cy="203" rx="12" ry="15" fill="url(#re)"/><circle cx="233" cy="196" r="4.5" fill="#fff"/>
+  <path d="M140 178 C152 170 168 170 178 176" fill="none" stroke="#4a2c14" stroke-width="4"/><path d="M260 178 C248 170 232 170 222 176" fill="none" stroke="#4a2c14" stroke-width="4"/>
+ </g>
+ <path d="M178 322 C190 334 210 334 222 322" fill="none" stroke="#6b4426" stroke-width="4"/>
+ <path d="M136 312 C160 340 240 340 264 312 L268 330 C244 362 156 362 132 330 Z" fill="url(#rs)"/>
+ <circle cx="200" cy="362" r="17" fill="url(#rb)"/><path d="M190 368 L210 368" stroke="#5a3a0c" stroke-width="3"/>
+ <circle cx="150" cy="338" r="7" fill="url(#rb)"/><circle cx="250" cy="338" r="7" fill="url(#rb)"/>
+ <circle class="rn-glow" cx="200" cy="262" r="78" fill="url(#rg)"/>
+ <ellipse cx="200" cy="262" rx="34" ry="29" fill="url(#rn)"/>
+ <ellipse cx="189" cy="252" rx="10" ry="6" fill="#fff" opacity=".7"/>
+</svg>`;
 
 /**
  * De slee met een golvende beweging: elk onderdeel (rendierpaar, teugels, slee) krijgt een eigen
@@ -1237,7 +1291,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=117';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=118';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
