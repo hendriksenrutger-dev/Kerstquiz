@@ -2,9 +2,9 @@
 // spelinstellingen en een spel starten. Licht thema; werkt op iPad en iPhone.
 import {
   sb, h, mount, toast, LETTERS, errorText, loginForm, parseSpotify, cleanSpotifyLink, spotifyPlayer, SCARE_SECONDS,
-} from './common.js?v=118';
-import { parseNumber, formatNumber } from './scoring.js?v=118';
-import { addTestPlayers } from './proef.js?v=118';
+} from './common.js?v=119';
+import { parseNumber, formatNumber } from './scoring.js?v=119';
+import { addTestPlayers } from './proef.js?v=119';
 
 const TREE_CATEGORY = 'Van wie is deze kerstboom?';
 const WHO_CATEGORY = 'Wie is dit?';
@@ -111,6 +111,7 @@ async function loadThumbs() {
     ...state.questions.map((q) => q.audio_path),
     ...[...state.answers.values()].map((a) => a.answer_video_path),
     state.settings?.end_video_path,
+    state.settings?.zoom_sound_path,
   ].filter((p) => p && !state.thumbs.has(p));
   if (!paths.length) return;
   const { data } = await sb.storage.from('fotos').createSignedUrls(paths, 60 * 60);
@@ -234,7 +235,7 @@ function videoPicker(currentUrl, label, { audio = false } = {}) {
     preview,
     h('div', { class: 'row' }, pick, galleryInput && h('label', { class: 'btn btn-light' }, galleryInput, '🎬 Filmpje uit galerij'), removeBtn),
     status);
-  return { el, get: () => ({ file, removed }) };
+  return { el, get: () => ({ file, removed }), preview };
 }
 
 async function removePhoto(path) {
@@ -550,6 +551,27 @@ function settingsCard() {
   const endVideo = videoPicker(oldEndVideo ? state.thumbs.get(oldEndVideo) : null, '🎬 Slotfilmpje');
   const endVideoEnd = timeInput(state.settings.end_video_end);
   const endBtn = h('button', { class: 'btn btn-green', type: 'submit' }, 'Slotfilmpje opslaan');
+  const hasZoom = 'zoom_sound_path' in state.settings;
+  const oldZoom = state.settings.zoom_sound_path || null;
+  const zoomPick = videoPicker(oldZoom ? state.thumbs.get(oldZoom) : null, '🔊 Geluid (mp3, m4a of een filmpje; alleen het geluid telt)', { audio: true });
+  const zoomStart = timeInput(state.settings.zoom_sound_start);
+  const zoomEnd = timeInput(state.settings.zoom_sound_end);
+  const zoomBtn = h('button', { class: 'btn btn-green', type: 'submit' }, 'Geluid opslaan');
+  // Fragment beluisteren zoals de tv het speelt: van het beginpunt tot het eindpunt
+  let zoomStop = null;
+  const zoomTry = h('button', {
+    type: 'button', class: 'btn btn-light',
+    onclick: () => {
+      const a = zoomPick.preview;
+      if (!a.getAttribute('src')) return toast('Kies eerst een geluid.');
+      const s = parseTime(zoomStart.value), e = parseTime(zoomEnd.value);
+      if (s === false || e === false) return toast('Vul de tijden in als minuten.seconden, bijvoorbeeld 0.05 (of alleen seconden: 5).');
+      clearTimeout(zoomStop);
+      a.currentTime = s || 0;
+      a.play().catch(() => toast('Afspelen lukt niet.'));
+      if (e && e > (s || 0)) zoomStop = setTimeout(() => a.pause(), (e - (s || 0)) * 1000);
+    },
+  }, '▶ Fragment beluisteren');
   const hasPrank = 'prank_enabled' in state.settings;
   const prankOn = h('input', { type: 'checkbox', checked: Boolean(state.settings.prank_enabled) });
   const prankBtn = h('button', { class: 'btn btn-green', type: 'submit' }, 'Grap opslaan');
@@ -669,6 +691,44 @@ function settingsCard() {
           endBtn,
         )
         : h('p', { class: 'b-card b-warning' }, 'Voer supabase/026_slotfilmpje.sql uit in Supabase om een slotfilmpje in te stellen.'),
+      hasZoom
+        ? h('form', {
+          class: 'b-card stack',
+          onsubmit: async (e) => {
+            e.preventDefault();
+            const start = parseTime(zoomStart.value), end = parseTime(zoomEnd.value);
+            if (start === false || end === false) return toast('Vul de tijden in als minuten.seconden, bijvoorbeeld 0.05 (of alleen seconden: 5).');
+            if (end && end <= (start || 0)) return toast('Het eindpunt moet na het beginpunt liggen.');
+            const au = zoomPick.get();
+            const row = { zoom_sound_start: start || null, zoom_sound_end: end || null };
+            zoomBtn.disabled = true;
+            try {
+              if (au.file) { zoomBtn.textContent = 'Geluid uploaden…'; row.zoom_sound_path = await uploadAudio(au.file); }
+              else if (au.removed) row.zoom_sound_path = null;
+              const { error } = await sb.from('settings').update(row).eq('id', 1);
+              if (error) { if (row.zoom_sound_path) await removePhoto(row.zoom_sound_path); throw error; }
+              if (oldZoom && 'zoom_sound_path' in row) await removePhoto(oldZoom);
+              Object.assign(state.settings, row);
+              await loadThumbs();
+              toast('Geluid bij Rudolph opgeslagen');
+            } catch (ex) {
+              toast(errorText(ex));
+            } finally {
+              zoomBtn.disabled = false;
+              zoomBtn.textContent = 'Geluid opslaan';
+            }
+          },
+        },
+          h('h3', {}, '🦌 Geluid bij Rudolph'),
+          h('p', { class: 'hint' }, 'Op het welkomstscherm vliegt de kerstman 2 minuten na de start en daarna elke 8 minuten recht op je af. Dit geluid begint op het moment dat Rudolph naar je toe draait; ongeveer 2 seconden later vult zijn kop het beeld. Geen geluid = stil.'),
+          zoomPick.el,
+          h('label', {}, '⏩ Begint bij (minuten:seconden)', zoomStart,
+            h('span', { class: 'hint' }, 'Bijvoorbeeld 0.03 (of alleen seconden: 3). Leeg = vanaf het begin.')),
+          h('label', {}, '⏹ Stopt bij (minuten:seconden)', zoomEnd,
+            h('span', { class: 'hint' }, 'Leeg = tot het einde van het bestand.')),
+          h('div', { class: 'row' }, zoomTry, zoomBtn),
+        )
+        : h('p', { class: 'b-card b-warning' }, 'Voer supabase/028_rudolph_geluid.sql uit in Supabase om een geluid bij Rudolph in te stellen.'),
       hasPrank
         ? h('form', {
           class: 'b-card stack',
