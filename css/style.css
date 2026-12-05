@@ -1210,34 +1210,33 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 .sleigh-layer.front { z-index: 3; }
 .sleigh-zoom { position: absolute; inset: 0; perspective: 900px; }
 .sleigh-zoom.from-right { transform: scaleX(-1); }
-.sleigh-zoom .zs { position: absolute; left: 50%; top: 40%; width: 22cqw; perspective: 500px; translate: -50% -50%; opacity: 0; animation: zs-path 6s linear forwards; }
-.sleigh-zoom .zs svg { display: block; width: 100%; height: auto; animation: zs-turn 6s ease-in forwards; }
-.sleigh-zoom .zf { position: absolute; left: 50%; top: 40%; width: calc(100cqh * 400 / 420); translate: -50% -50%; opacity: 0; animation: zf-zoom 6s linear forwards; }
+.sleigh-zoom .zs { position: absolute; left: 50%; top: 40%; width: 26cqw; perspective: 300px; translate: -50% -50%; opacity: 0; animation: zs-path 9s linear forwards; }
+.sleigh-zoom .zs svg { display: block; width: 100%; height: auto; animation: zs-turn 9s ease-in-out forwards; }
+.sleigh-zoom .zf { position: absolute; left: 50%; top: 40%; width: calc(100cqh * 400 / 420); translate: -50% -50%; opacity: 0; animation: zf-zoom 9s linear forwards; }
 .sleigh-zoom .zf svg { display: block; width: 100%; height: auto; animation: zf-gallop .45s ease-in-out infinite alternate; }
 .sleigh-zoom .rn-glow { transform-origin: 200px 262px; animation: rn-glow .7s ease-in-out infinite alternate; }
+/* Slee: achterin bovenlangs, bocht, dan recht op de kijker af (de rendieren vooraan komen het dichtstbij) */
 @keyframes zs-path {
-  0% { transform: translate(-34cqw, -24cqh) scale(.22); opacity: 0; }
-  5% { opacity: 1; }
-  25% { transform: translate(-14cqw, -22cqh) scale(.32); }
-  45% { transform: translate(10cqw, -16cqh) scale(.48); }
-  57% { transform: translate(8cqw, -8cqh) scale(.6); }
-  63% { opacity: 1; }
-  67% { transform: translate(1cqw, -2cqh) scale(.7); opacity: 0; }
-  100% { transform: translate(1cqw, -2cqh) scale(.7); opacity: 0; }
+  0% { transform: translate(-72cqw, -33cqh) scale(.5); opacity: 0; }
+  3% { opacity: 1; }
+  38% { transform: translate(20cqw, -30cqh) scale(.6); }
+  56% { transform: translate(14cqw, -21cqh) scale(.9); }
+  72% { transform: translate(5cqw, -10cqh) scale(1.9); opacity: 1; }
+  79% { transform: translate(1cqw, -5cqh) scale(2.7); opacity: 0; }
+  100% { transform: translate(1cqw, -5cqh) scale(2.7); opacity: 0; }
 }
 @keyframes zs-turn {
-  0%, 38% { rotate: y 0deg; filter: brightness(.55) saturate(.7); }
-  67% { rotate: y 80deg; filter: brightness(.85) saturate(.9); }
-  100% { rotate: y 80deg; filter: brightness(.85) saturate(.9); }
+  0%, 38% { rotate: y 0deg; filter: brightness(.8) saturate(.85); }
+  56% { rotate: y -60deg; filter: brightness(.95); }
+  79%, 100% { rotate: y -76deg; filter: brightness(1.05); }
 }
 @keyframes zf-zoom {
-  0%, 60% { transform: translate(1cqw, -2cqh) scale(.12); opacity: 0; filter: brightness(.7); }
-  66% { transform: translate(1cqw, -1cqh) scale(.16); opacity: 1; }
-  80% { transform: translate(0, 4cqh) scale(.35); filter: brightness(.85); }
-  88% { transform: translate(0, 2cqh) scale(.8); }
-  93% { transform: translate(0, -10cqh) scale(1.8); filter: brightness(1); }
-  97% { transform: translate(0, -18cqh) scale(2.4); opacity: 1; }
-  100% { transform: translate(0, -25cqh) scale(3); opacity: 0; }
+  0%, 71% { transform: translate(9cqw, -8cqh) scale(.16); opacity: 0; filter: brightness(.9); }
+  77% { transform: translate(5cqw, -4cqh) scale(.28); opacity: 1; }
+  88% { transform: translate(1cqw, 2cqh) scale(.6); filter: brightness(1); }
+  94% { transform: translate(0, -8cqh) scale(1.6); }
+  97% { transform: translate(0, -16cqh) scale(2.3); opacity: 1; }
+  100% { transform: translate(0, -24cqh) scale(3); opacity: 0; }
 }
 @keyframes zf-gallop { from { translate: 0 -1.2%; rotate: -1.5deg; } to { translate: 0 1.2%; rotate: 1.5deg; } }
 @keyframes rn-glow { from { opacity: .55; scale: .85; } to { opacity: 1; scale: 1.15; } }

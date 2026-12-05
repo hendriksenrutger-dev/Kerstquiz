@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=119';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=119';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=119';
+} from './common.js?v=120';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=120';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=120';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=119';
+} from './scoring.js?v=120';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -920,12 +920,12 @@ function sleighLayer() {
 }
 
 /**
- * De slee komt uit de verte aanvliegen, maakt een bocht en draait recht naar de kijker toe; dan zie je Rudolph van voren
+ * De slee vliegt achterin bovenlangs, maakt een bocht en komt dan recht op de kijker af (de rendieren vooraan het grootst); dan zie je Rudolph van voren
  * (kop met rode neus) razendsnel tot bijna beeldvullend naderen, en daarna is het gewone scherm terug.
- * Het eigen geluid (Beheer) begint op het moment dat Rudolph naar je toe draait.
+ * Het eigen geluid (Beheer) begint zodra je Rudolph van voren ziet.
  */
-const ZOOM_MS = 6000;
-const ZOOM_SOUND_AT = 0.6;   // Rudolph verschijnt van voren op 60 % van de vlucht
+const ZOOM_MS = 9000;
+const ZOOM_SOUND_AT = 0.74;  // Rudolph verschijnt van voren op ± 74 % van de vlucht
 function zoomPast(box) {
   const w = h('div', { class: `sleigh-zoom${Math.random() < 0.5 ? ' from-right' : ''}` });
   const side = h('div', { class: 'zs' }); side.innerHTML = waveSleighSvg();
@@ -1327,7 +1327,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=119';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=120';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 

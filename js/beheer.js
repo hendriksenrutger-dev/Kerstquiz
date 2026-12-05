@@ -2,9 +2,9 @@
 // spelinstellingen en een spel starten. Licht thema; werkt op iPad en iPhone.
 import {
   sb, h, mount, toast, LETTERS, errorText, loginForm, parseSpotify, cleanSpotifyLink, spotifyPlayer, SCARE_SECONDS,
-} from './common.js?v=119';
-import { parseNumber, formatNumber } from './scoring.js?v=119';
-import { addTestPlayers } from './proef.js?v=119';
+} from './common.js?v=120';
+import { parseNumber, formatNumber } from './scoring.js?v=120';
+import { addTestPlayers } from './proef.js?v=120';
 
 const TREE_CATEGORY = 'Van wie is deze kerstboom?';
 const WHO_CATEGORY = 'Wie is dit?';
@@ -720,7 +720,7 @@ function settingsCard() {
           },
         },
           h('h3', {}, '🦌 Geluid bij Rudolph'),
-          h('p', { class: 'hint' }, 'Op het welkomstscherm vliegt de kerstman 2 minuten na de start en daarna elke 8 minuten recht op je af. Dit geluid begint op het moment dat Rudolph naar je toe draait; ongeveer 2 seconden later vult zijn kop het beeld. Geen geluid = stil.'),
+          h('p', { class: 'hint' }, 'Op het welkomstscherm vliegt de kerstman 2 minuten na de start en daarna elke 8 minuten recht op je af. Dit geluid begint zodra je Rudolph van voren ziet; ongeveer 2 seconden later vult zijn kop het beeld. Geen geluid = stil.'),
           zoomPick.el,
           h('label', {}, '⏩ Begint bij (minuten:seconden)', zoomStart,
             h('span', { class: 'hint' }, 'Bijvoorbeeld 0.03 (of alleen seconden: 3). Leeg = vanaf het begin.')),
