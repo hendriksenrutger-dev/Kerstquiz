@@ -2,9 +2,9 @@
 // spelinstellingen en een spel starten. Licht thema; werkt op iPad en iPhone.
 import {
   sb, h, mount, toast, LETTERS, errorText, loginForm, parseSpotify, cleanSpotifyLink, spotifyPlayer, SCARE_SECONDS,
-} from './common.js?v=126';
-import { parseNumber, formatNumber } from './scoring.js?v=126';
-import { addTestPlayers } from './proef.js?v=126';
+} from './common.js?v=127';
+import { parseNumber, formatNumber } from './scoring.js?v=127';
+import { addTestPlayers } from './proef.js?v=127';
 
 const TREE_CATEGORY = 'Van wie is deze kerstboom?';
 const WHO_CATEGORY = 'Wie is dit?';
@@ -112,6 +112,7 @@ async function loadThumbs() {
     ...[...state.answers.values()].map((a) => a.answer_video_path),
     state.settings?.end_video_path,
     state.settings?.egg_photo_path,
+    state.settings?.pause_photo_path,
     state.settings?.egg_sound_path,
   ].filter((p) => p && !state.thumbs.has(p));
   if (!paths.length) return;
@@ -554,6 +555,10 @@ function settingsCard() {
   const endVideo = videoPicker(oldEndVideo ? state.thumbs.get(oldEndVideo) : null, '🎬 Slotfilmpje');
   const endVideoEnd = timeInput(state.settings.end_video_end);
   const endBtn = h('button', { class: 'btn btn-green', type: 'submit' }, 'Slotfilmpje opslaan');
+  const hasPausePhoto = 'pause_photo_path' in state.settings;
+  const oldPausePhoto = state.settings.pause_photo_path || null;
+  const pausePhoto = photoPicker(oldPausePhoto ? state.thumbs.get(oldPausePhoto) : null);
+  const pauseBtn = h('button', { class: 'btn btn-green', type: 'submit' }, 'Foto opslaan');
   const hasEgg = 'egg_photo_path' in state.settings;
   const oldEggPhoto = state.settings.egg_photo_path || null;
   const oldEggSound = state.settings.egg_sound_path || null;
@@ -748,6 +753,42 @@ function settingsCard() {
           h('div', { class: 'row' }, eggTry, eggBtn),
         )
         : h('p', { class: 'b-card b-warning' }, 'Voer supabase/028_kerstbol_geheim.sql uit in Supabase om het geheim in de kerstbol in te stellen.'),
+      hasPausePhoto
+        ? h('form', {
+          class: 'b-card stack',
+          onsubmit: async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const ph = pausePhoto.get();
+            if (!ph.blob && !ph.removed) return toast('Kies eerst een foto.');
+            const row = {};
+            let uploaded = null;
+            pauseBtn.disabled = true;
+            try {
+              if (ph.blob) { pauseBtn.textContent = 'Foto uploaden…'; uploaded = row.pause_photo_path = await uploadPhoto(ph.blob); }
+              else row.pause_photo_path = null;
+              const { error } = await sb.from('settings').update(row).eq('id', 1);
+              if (error) throw error;
+              if (oldPausePhoto) await removePhoto(oldPausePhoto);
+              Object.assign(state.settings, row);
+              await loadThumbs();
+              toast('Foto voor de pauze opgeslagen');
+              form.closest('section')?.replaceWith(settingsCard());
+            } catch (ex) {
+              if (uploaded) await removePhoto(uploaded);
+              toast(errorText(ex));
+            } finally {
+              pauseBtn.disabled = false;
+              pauseBtn.textContent = 'Foto opslaan';
+            }
+          },
+        },
+          h('h3', {}, '☕ Foto bij de pauze'),
+          h('p', { class: 'hint' }, 'Staat op het tussenscherm "De antwoorden", na de laatste vraag (samen met de muziek bij de pauze).'),
+          pausePhoto.el,
+          h('div', { class: 'row' }, pauseBtn),
+        )
+        : h('p', { class: 'b-card b-warning' }, 'Voer supabase/031_pauzefoto.sql uit in Supabase om een foto bij de pauze in te stellen.'),
       hasPrank
         ? h('form', {
           class: 'b-card stack',

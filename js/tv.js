@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=126';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=126';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=126';
+} from './common.js?v=127';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=127';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=127';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=126';
+} from './scoring.js?v=127';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -86,6 +86,7 @@ async function afterLogin() {
     state.endVideo = settings?.end_video_path ? { path: settings.end_video_path, end: settings.end_video_end || null } : null;
     state.prank = settings && 'prank_enabled' in settings ? Boolean(settings.prank_enabled) : undefined;  // undefined = 027 nog niet uitgevoerd
     state.egg = eggFrom(settings);
+    state.pausePhoto = pausePhotoFrom(settings);
     preloadMusic();
   } catch (e) {
     return renderLogin(errorText(e));
@@ -1437,7 +1438,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=126';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=127';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -1694,10 +1695,26 @@ function renderScareQuestion(q, i) {
   }, Math.max(0, end - serverNow()) + 50);
 }
 
+/** Foto voor het pauzescherm "De antwoorden" (Beheer → 031); wordt vooraf geladen. */
+function pausePhotoFrom(st) {
+  const p = { path: st?.pause_photo_path || null, url: null };
+  if (p.path) {
+    sb.storage.from('fotos').createSignedUrl(p.path, SIGNED_URL_SECONDS).then(({ data }) => {
+      if (!data?.signedUrl) return;
+      p.url = data.signedUrl;
+      const img = new Image(); img.src = p.url; img.decode?.().catch(() => {});
+      if (state.game?.status === 'answers' && !state.game.current_question_id) render();  // scherm stond er al
+    }).catch(() => {});
+  }
+  return p;
+}
+
 function renderAnswersIntro() {
+  const photo = state.pausePhoto?.url;
   const content = h('div', { class: 'stack' },
     h('h1', { class: 'title' }, 'De antwoorden'),
     h('p', { class: 'lead' }, 'Alle vragen nog een keer, nu met het goede antwoord.'),
+    photo ? h('div', { class: 'pause-photo' }, h('img', { src: photo, alt: '' })) : null,
     h('div', { class: 'row' },
       h('button', { class: 'btn btn-ghost btn-lg', onclick: previous }, '◀ Terug naar de laatste vraag'),
       h('button', { class: 'btn btn-gold btn-lg btn-arrow', onclick: next, 'aria-label': 'Toon de antwoorden', title: 'Toon de antwoorden' }, '▶'),
@@ -2622,6 +2639,7 @@ async function reloadQuestions() {
       state.endVideo = st.end_video_path ? { path: st.end_video_path, end: st.end_video_end || null } : null;
       state.prank = 'prank_enabled' in st ? Boolean(st.prank_enabled) : undefined;
       state.egg = eggFrom(st);
+      state.pausePhoto = pausePhotoFrom(st);
       preloadMusic();
     }
   } catch { /* oude instellingen houden */ }
