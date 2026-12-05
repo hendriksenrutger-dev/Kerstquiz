@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=122';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=122';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=122';
+} from './common.js?v=123';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=123';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=123';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=122';
+} from './scoring.js?v=123';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -85,6 +85,7 @@ async function afterLogin() {
     state.countdownBpm = settings?.countdown_bpm || 0;
     state.endVideo = settings?.end_video_path ? { path: settings.end_video_path, end: settings.end_video_end || null } : null;
     state.prank = settings && 'prank_enabled' in settings ? Boolean(settings.prank_enabled) : undefined;  // undefined = 027 nog niet uitgevoerd
+    state.egg = eggFrom(settings);
     preloadMusic();
   } catch (e) {
     return renderLogin(errorText(e));
@@ -476,16 +477,21 @@ function renderWelcome() {
     if (p && !p.isPlaying()) p.play();
     renderLobby();
   };
+  // Geheim: houd 1 seconde vast op de kerstbol → alle tekst weg, de bol schudt en er verschijnt een foto in (Beheer)
+  const egg = safeFx(globeEgg, { el: null, consume: () => false, attach: () => {} });
+  const tap = h('button', { class: 'welcome-tap', 'aria-label': borrel ? 'Verder naar de Kerstquiz' : 'Verder naar de kamercode', onclick: () => { if (!egg.consume()) go(); } },
+    h('div', { class: 'welcome-brand' }, withSparkles(h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'))),
+      brandTitle(`brand-welcome${borrel ? ' brand-borrel' : ''}`, borrel ? 'Kerstborrel' : undefined), ornament()));
+  safeFx(() => egg.attach(tap));
   mount(stage('screen-hero welcome',
     heroLayout(),
     safeFx(globePhotos),
+    egg.el,
     safeFx(snowLayer),
     safeFx(shootingStars),
     safeFx(sleighLayer),
     safeFx(titleSnow),
-    h('button', { class: 'welcome-tap', 'aria-label': borrel ? 'Verder naar de Kerstquiz' : 'Verder naar de kamercode', onclick: go },
-      h('div', { class: 'welcome-brand' }, withSparkles(h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'))),
-        brandTitle(`brand-welcome${borrel ? ' brand-borrel' : ''}`, borrel ? 'Kerstborrel' : undefined), ornament()))));
+    tap));
   // Alleen de naam in beeld: geen menu, geen knoppen. Na de tik verschijnt het menu weer (wachtruimte).
 }
 
@@ -540,7 +546,7 @@ function titleSnow() {
   const go = () => {
     if (!c.isConnected) { if (shown) return; setTimeout(go, 500); return; }
     if (!shown) { shown = true; later(); return; }
-    if (document.hidden) { setTimeout(go, 5000); return; }
+    if (document.hidden || c.parentElement?.classList.contains('egg-on')) { setTimeout(go, 5000); return; }
     const stage = c.parentElement;
     const targets = [stage.querySelector('.welcome-bs .bs-text'), stage.querySelector('.brand-welcome .brand-script')].filter(Boolean);
     if (!targets.length) { later(); return; }
@@ -964,6 +970,12 @@ const SLEIGH_SVG = `<svg viewBox="-16 0 500 112" xmlns="http://www.w3.org/2000/s
  * die plek wordt omgerekend naar het scherm (achtergrond: cover, 75% horizontaal, midden verticaal).
  */
 const HERO = { w: 1600, h: 900, cx: 807, cy: 470, r: 305, posX: 0.75, posY: 0.5 };
+/** Midden (x, y) en doorsnede (d = straal × f) van de kerstbol op het scherm, in px binnen het podium. */
+function globeBox(stageEl, f) {
+  const W = stageEl.clientWidth; const H = stageEl.clientHeight;
+  const k = Math.max(W / HERO.w, H / HERO.h);
+  return { x: (W - HERO.w * k) * HERO.posX + HERO.cx * k, y: (H - HERO.h * k) * HERO.posY + HERO.cy * k, d: HERO.r * k * f, W, H };
+}
 function globePhotos() {
   const box = h('div', { class: 'globe-photos', 'aria-hidden': 'true' });
   const paths = [...new Set(state.questions
@@ -973,11 +985,7 @@ function globePhotos() {
   const place = () => {
     const stageEl = box.parentElement;
     if (!stageEl) return;
-    const W = stageEl.clientWidth; const H = stageEl.clientHeight;
-    const k = Math.max(W / HERO.w, H / HERO.h);
-    const x = (W - HERO.w * k) * HERO.posX + HERO.cx * k;
-    const y = (H - HERO.h * k) * HERO.posY + HERO.cy * k;
-    const d = HERO.r * k * 1.7;  // iets kleiner dan de bol, zodat de rand van het glas zichtbaar blijft
+    const { x, y, d } = globeBox(stageEl, 1.7);  // iets kleiner dan de bol, zodat de rand van het glas zichtbaar blijft
     Object.assign(box.style, { left: `${x - d / 2}px`, top: `${y - d / 2}px`, width: `${d}px`, height: `${d}px` });
   };
   let urls = [];
@@ -1013,6 +1021,167 @@ function globePhotos() {
     setTimeout(next, 1500);
   }).catch(() => {});
   return box;
+}
+
+// ---------------------------------------------------------------- geheim in de kerstbol
+
+/** Foto en geluid voor het geheim (Beheer → 028); de foto en het geluid worden vooraf geladen. */
+function eggFrom(st) {
+  const e = { photo: st?.egg_photo_path || null, sound: st?.egg_sound_path || null, start: st?.egg_sound_start || 0, end: st?.egg_sound_end || null, url: null };
+  if (e.photo) {
+    sb.storage.from('fotos').createSignedUrl(e.photo, SIGNED_URL_SECONDS).then(({ data }) => {
+      if (!data?.signedUrl) return;
+      e.url = data.signedUrl;
+      const img = new Image(); img.src = e.url; img.decode?.().catch(() => {});
+    }).catch(() => {});
+  }
+  if (e.sound) loadClip(e.sound);
+  return e;
+}
+
+const EGG_HOLD_MS = 1000;
+/**
+ * Houd 1 seconde vast op de kerstbol: alle tekst verdwijnt, het hele beeld schudt, in de bol waait een
+ * sneeuwstorm die langzaam gaat liggen en daarachter verschijnt de foto; het eigen geluid speelt.
+ * Daarna (of bij een tik) komt alles terug. Een gewone korte tik gaat zoals altijd verder.
+ * Geeft { el, attach(knop), consume() } terug; consume() = deze tik hoort bij het geheim (niet verder gaan).
+ */
+function globeEgg() {
+  const box = h('div', { class: 'globe-egg', 'aria-hidden': 'true' });
+  const photo = h('div', { class: 'ge-photo' });
+  const canvas = h('canvas', { class: 'ge-snow' });
+  box.append(photo, canvas, h('div', { class: 'ge-glass' }));
+  let hold = 0, from = null, swallow = false, running = null, storm = null;
+
+  const place = () => {
+    const s = box.parentElement;
+    if (!s) return;
+    const { x, y, d, W, H } = globeBox(s, 1.86);
+    const left = x - d / 2, top = y - d / 2;
+    // zelfde draaipunt als de achtergrond, zodat de bol precies met de foto mee schudt
+    Object.assign(box.style, { left: `${left}px`, top: `${top}px`, width: `${d}px`, height: `${d}px`, transformOrigin: `${W / 2 - left}px ${H / 2 - top}px` });
+  };
+  const inGlobe = (e) => {
+    const s = box.parentElement;
+    if (!s) return false;
+    const r = s.getBoundingClientRect();
+    const { x, y, d } = globeBox(s, 2);
+    return Math.hypot(e.clientX - r.left - x, e.clientY - r.top - y) <= d / 2;
+  };
+
+  const start = () => {
+    const s = box.parentElement;
+    if (!s || running) return;
+    place();
+    const egg = state.egg || {};
+    if (egg.url) photo.style.backgroundImage = `url("${egg.url}")`;
+    // Spotify even stil, anders klinkt het door elkaar
+    const music = [...musicPlayers.values()].find((p) => p.isPlaying?.());
+    try { music?.pause(); } catch { /* */ }
+    s.classList.remove('egg-shake', 'egg-on');
+    box.classList.remove('ge-run', 'ge-out');
+    void box.offsetWidth;
+    s.classList.add('egg-on', 'egg-shake');
+    box.classList.add('ge-run');
+    setTimeout(() => s.classList.remove('egg-shake'), 1800);
+    storm?.stop();
+    storm = snowStorm(canvas);
+    if (egg.sound) playClip(egg.sound, false, { start: egg.start, end: egg.end });
+    let timer = setTimeout(() => stop(), 12000);   // zonder geluid: 12 s
+    const stop = () => {
+      if (running !== run) return;
+      running = null;
+      clearTimeout(timer);
+      if (egg.sound) stopClip();
+      s.classList.remove('egg-on');
+      box.classList.add('ge-out');
+      setTimeout(() => { if (!running) { storm?.stop(); box.classList.remove('ge-run', 'ge-out'); } }, 1400);
+      try { if (music && box.isConnected) music.play(); } catch { /* */ }
+    };
+    const run = { stop };
+    running = run;
+    // met geluid: zo lang als het fragment (6 s tot 90 s)
+    if (egg.sound) {
+      clips.get(egg.sound)?.ready.then(({ fwd }) => {
+        if (running !== run) return;
+        const st = Math.min(egg.start || 0, fwd.duration);
+        const len = Math.max(6, Math.min(90, (egg.end && egg.end > st ? Math.min(egg.end, fwd.duration) : fwd.duration) - st));
+        clearTimeout(timer);
+        timer = setTimeout(() => stop(), len * 1000 + 400);
+      }).catch(() => {});
+    }
+    // scherm weg (bijv. de quiz start): meteen stoppen
+    const watch = setInterval(() => { if (!box.isConnected) { clearInterval(watch); if (running === run) { stop(); } storm?.stop(); } else if (running !== run) clearInterval(watch); }, 500);
+  };
+
+  const cancel = () => { clearTimeout(hold); hold = 0; };
+  const attach = (btn) => {
+    btn.addEventListener('pointerdown', (e) => {
+      if (running || !inGlobe(e)) return;
+      from = [e.clientX, e.clientY];
+      cancel();
+      hold = setTimeout(() => { hold = 0; swallow = true; start(); }, EGG_HOLD_MS);
+    });
+    btn.addEventListener('pointermove', (e) => { if (hold && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 24) cancel(); });
+    btn.addEventListener('pointerup', () => { cancel(); if (swallow) setTimeout(() => { swallow = false; }, 450); });
+    btn.addEventListener('pointercancel', () => { cancel(); swallow = false; });
+    btn.addEventListener('pointerleave', cancel);
+    btn.addEventListener('contextmenu', (e) => { if (hold || running || swallow) e.preventDefault(); });  // geen menu bij lang vasthouden
+  };
+  const consume = () => {
+    if (swallow) { swallow = false; return true; }        // de tik waarmee je losliet
+    if (running) { running.stop(); return true; }          // tik tijdens het geheim: terug naar het gewone scherm
+    return false;
+  };
+  window.addEventListener('resize', () => { if (box.isConnected) place(); });
+  return { el: box, attach, consume };
+}
+
+/** Sneeuwstorm in de bol: wervelt hard rond en gaat in ± 6 s liggen tot zacht dwarrelen. */
+function snowStorm(c) {
+  const ctx = c.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  let R = 0, flakes = [], raf = 0, last = 0, t0 = 0, stopped = false;
+  const size = () => {
+    const w = c.clientWidth || 300;
+    c.width = Math.round(w * dpr); c.height = Math.round(w * dpr);
+    R = w / 2;
+  };
+  const spawn = (anywhere) => {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R * 0.95;
+    return { x: R + Math.cos(a) * r, y: anywhere ? R + Math.sin(a) * r : R - Math.sqrt(Math.max(0, R * R * 0.9 - (Math.cos(a) * r) ** 2)),
+      vx: 0, vy: 0, s: 0.8 + Math.random() * 2.6, o: 0.5 + Math.random() * 0.5, ph: Math.random() * 6.3 };
+  };
+  size();
+  flakes = Array.from({ length: 320 }, () => spawn(true));
+  const frame = (now) => {
+    if (stopped) return;
+    if (!t0) { t0 = now; last = now; }
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const t = (now - t0) / 1000;
+    const storm = Math.max(0, 1 - t / 6) ** 1.5;          // 1 → 0 in 6 s
+    for (const f of flakes) {
+      const dx = f.x - R, dy = f.y - R, dist = Math.hypot(dx, dy) || 1;
+      // rondwervelen (tegen de klok in) + wat onrust, en daarna langzaam zakken
+      f.vx += (-dy / dist * 900 * storm + (Math.random() - 0.5) * 600 * storm) * dt;
+      f.vy += (dx / dist * 900 * storm + (Math.random() - 0.5) * 600 * storm + 14) * dt;
+      const damp = Math.pow(0.25, dt);
+      f.vx *= damp; f.vy *= damp;
+      f.x += (f.vx + Math.sin(t * 1.3 + f.ph) * 6) * dt;
+      f.y += (f.vy + 10 + f.s * 4) * dt;
+      if (Math.hypot(f.x - R, f.y - R) > R * 0.97) Object.assign(f, storm > 0.2 ? spawn(true) : spawn(false));
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, R * 2, R * 2);
+    ctx.fillStyle = '#fff';
+    for (const f of flakes) {
+      ctx.globalAlpha = f.o * (0.55 + 0.45 * storm);
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.s, 0, Math.PI * 2); ctx.fill();
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+  return { stop: () => { stopped = true; cancelAnimationFrame(raf); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); } };
 }
 
 /** Plekken (in % van het B&S-vak) die op de letters liggen: daar kan een lensflits oplichten. */
@@ -1237,7 +1406,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=122';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=123';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -2446,6 +2615,7 @@ async function reloadQuestions() {
       state.countdownBpm = st.countdown_bpm || 0;
       state.endVideo = st.end_video_path ? { path: st.end_video_path, end: st.end_video_end || null } : null;
       state.prank = 'prank_enabled' in st ? Boolean(st.prank_enabled) : undefined;
+      state.egg = eggFrom(st);
       preloadMusic();
     }
   } catch { /* oude instellingen houden */ }
@@ -2657,8 +2827,8 @@ function loadClip(path) {
   return c;
 }
 
-/** Afspelen; moet binnen een tik worden aangeroepen (dan mag de browser geluid maken). */
-function playClip(path, reverse) {
+/** Afspelen; moet binnen een tik worden aangeroepen (dan mag de browser geluid maken). Eventueel een stuk: { start, end } in seconden. */
+function playClip(path, reverse, { start = 0, end = null } = {}) {
   const ctx = clipContext();
   if (!ctx) return;
   stopClip();
@@ -2677,7 +2847,8 @@ function playClip(path, reverse) {
       try { ctx.suspend(); } catch { /* */ }       // geluidskanaal weer dicht (laat Spotify ongestoord)
     };
     if (ctx.state === 'suspended') ctx.resume();
-    src.start();
+    const from = reverse ? 0 : Math.min(start || 0, Math.max(0, src.buffer.duration - 0.05));
+    if (!reverse && end && end > from) src.start(0, from, end - from); else src.start(0, from);
     token.src = src;
   }).catch(() => toast('Het geluidsfragment kon niet worden geladen.'));
 }
