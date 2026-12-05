@@ -1206,42 +1206,8 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
   6% { opacity: 1; } 94% { opacity: 1; }
   100% { transform: translateX(-36cqw) scaleX(-1); opacity: 0; }
 }
-/* Recht op de kijker af: uit de verte, een bocht, dan naar de kijker toe draaien; Rudolph van voren schiet bijna beeldvullend op je af */
-.sleigh-layer.front { z-index: 3; }
-.sleigh-zoom { position: absolute; inset: 0; perspective: 900px; }
-.sleigh-zoom.from-right { transform: scaleX(-1); }
-.sleigh-zoom .zs { position: absolute; left: 50%; top: 40%; width: 26cqw; perspective: 300px; translate: -50% -50%; opacity: 0; animation: zs-path 9s linear forwards; }
-.sleigh-zoom .zs svg { display: block; width: 100%; height: auto; animation: zs-turn 9s ease-in-out forwards; }
-.sleigh-zoom .zf { position: absolute; left: 50%; top: 40%; width: calc(100cqh * 400 / 420); translate: -50% -50%; opacity: 0; animation: zf-zoom 9s linear forwards; }
-.sleigh-zoom .zf svg { display: block; width: 100%; height: auto; animation: zf-gallop .45s ease-in-out infinite alternate; }
-.sleigh-zoom .rn-glow { transform-origin: 200px 262px; animation: rn-glow .7s ease-in-out infinite alternate; }
-/* Slee: achterin bovenlangs, bocht, dan recht op de kijker af (de rendieren vooraan komen het dichtstbij) */
-@keyframes zs-path {
-  0% { transform: translate(-72cqw, -33cqh) scale(.5); opacity: 0; }
-  3% { opacity: 1; }
-  38% { transform: translate(20cqw, -30cqh) scale(.6); }
-  56% { transform: translate(14cqw, -21cqh) scale(.9); }
-  72% { transform: translate(5cqw, -10cqh) scale(1.9); opacity: 1; }
-  79% { transform: translate(1cqw, -5cqh) scale(2.7); opacity: 0; }
-  100% { transform: translate(1cqw, -5cqh) scale(2.7); opacity: 0; }
-}
-@keyframes zs-turn {
-  0%, 38% { rotate: y 0deg; filter: brightness(.8) saturate(.85); }
-  56% { rotate: y -60deg; filter: brightness(.95); }
-  79%, 100% { rotate: y -76deg; filter: brightness(1.05); }
-}
-@keyframes zf-zoom {
-  0%, 71% { transform: translate(9cqw, -8cqh) scale(.16); opacity: 0; filter: brightness(.9); }
-  77% { transform: translate(5cqw, -4cqh) scale(.28); opacity: 1; }
-  88% { transform: translate(1cqw, 2cqh) scale(.6); filter: brightness(1); }
-  94% { transform: translate(0, -8cqh) scale(1.6); }
-  97% { transform: translate(0, -16cqh) scale(2.3); opacity: 1; }
-  100% { transform: translate(0, -24cqh) scale(3); opacity: 0; }
-}
-@keyframes zf-gallop { from { translate: 0 -1.2%; rotate: -1.5deg; } to { translate: 0 1.2%; rotate: 1.5deg; } }
-@keyframes rn-glow { from { opacity: .55; scale: .85; } to { opacity: 1; scale: 1.15; } }
 /* Golf door de span: van het voorste rendier via de andere rendieren naar de slee */
-.sleigh-fly .sw, .sleigh-zoom .sw { animation: sleigh-wave 1.6s ease-in-out infinite alternate; animation-delay: calc(var(--d) * .3s - 4s); }
+.sleigh-fly .sw { animation: sleigh-wave 1.6s ease-in-out infinite alternate; animation-delay: calc(var(--d) * .3s - 4s); }
 @keyframes sleigh-wave { from { transform: translateY(-5.5px); } to { transform: translateY(5.5px); } }
 /* In een bocht (uit de verte of de verte in): schuin gekanteld, van onder of van boven gezien */
 .sleigh-fly.come, .sleigh-fly.go { perspective: 700px; }

@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=121';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=121';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=121';
+} from './common.js?v=122';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=122';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=122';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=121';
+} from './scoring.js?v=122';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -85,7 +85,6 @@ async function afterLogin() {
     state.countdownBpm = settings?.countdown_bpm || 0;
     state.endVideo = settings?.end_video_path ? { path: settings.end_video_path, end: settings.end_video_end || null } : null;
     state.prank = settings && 'prank_enabled' in settings ? Boolean(settings.prank_enabled) : undefined;  // undefined = 027 nog niet uitgevoerd
-    state.zoomSound = zoomSoundFrom(settings);
     preloadMusic();
   } catch (e) {
     return renderLogin(errorText(e));
@@ -865,35 +864,20 @@ function shootStar(c) {
 /**
  * Af en toe vliegt de kerstman met zijn slee en rendieren door de lucht (achter de naam).
  * Eerste na ± 8 s, daarna om de 1 à 1⅔ minuut; soms ver weg, soms dichterbij. Stopt vanzelf zodra het scherm weg is.
- * Recht op de kijker af (Rudolph): vast schema, 2 minuten na het welkomstscherm en daarna elke 8 minuten.
  */
-const ZOOM_FIRST_MS = 2 * 60 * 1000;
-const ZOOM_EVERY_MS = 8 * 60 * 1000;
-let zoomDue = 0;   // tijdstip van de volgende Rudolph-vlucht (loopt door als je van het ene welkomstscherm naar het andere gaat)
 function sleighLayer() {
   const box = h('div', { class: 'sleigh-layer', 'aria-hidden': 'true' });
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return box;
   let shown = false;
-  const busy = () => document.hidden || box.querySelector('.sleigh-fly, .sleigh-zoom');
   const fly = () => {
     if (!box.isConnected) { if (shown) return; setTimeout(fly, 500); return; }
-    if (!shown) {
-      shown = true;
-      // Eerste keer (of na een tijd zonder welkomstscherm): Rudolph over 2 minuten
-      if (!zoomDue || zoomDue < Date.now() - 60000) zoomDue = Date.now() + ZOOM_FIRST_MS;
-      setTimeout(fly, 8000);
-      setTimeout(zoomTick, 1000);
-      return;
-    }
+    if (!shown) { shown = true; setTimeout(fly, 8000); return; }
     // Nooit twee tegelijk: in een achtergrondtabblad staan animaties stil terwijl de timer doorloopt.
-    if (busy()) { setTimeout(fly, 3000); return; }
-    // Komt Rudolph zo meteen, dan nu geen gewone vlucht (die zou hem ophouden)
-    const left = zoomDue - Date.now();
-    if (left < 35000) { setTimeout(fly, Math.max(0, left) + 15000); return; }
+    if (document.hidden || box.querySelector('.sleigh-fly')) { setTimeout(fly, 3000); return; }
     const g = document.createElement('div');
     // soort vlucht: gewoon, ver weg, uit de verte naderbij, of de verte in
     const r = Math.random();
-    const depth = r < 0.28 ? '' : r < 0.46 ? ' far' : r < 0.74 ? ' come' : ' go';
+    const depth = r < 0.3 ? '' : r < 0.5 ? ' far' : r < 0.75 ? ' come' : ' go';
     g.className = `sleigh-fly${Math.random() < 0.5 ? ' from-right' : ''}${depth}`;
     g.style.top = `${2.5 + Math.random() * 2.5}%`;  // bovenin, boven de naam langs (ruimte voor het op en neer zweven)
     g.innerHTML = waveSleighSvg();
@@ -906,103 +890,9 @@ function sleighLayer() {
     box.append(g);
     setTimeout(fly, 60000 + Math.random() * 40000);  // om de 1 à 1⅔ minuut
   };
-  const zoomTick = () => {
-    if (!box.isConnected) return;
-    const left = zoomDue - Date.now();
-    if (left > 0) { setTimeout(zoomTick, Math.min(left, 5000)); return; }
-    if (busy()) { setTimeout(zoomTick, 1000); return; }
-    zoomDue = Date.now() + ZOOM_EVERY_MS;
-    zoomPast(box);
-    setTimeout(zoomTick, 5000);
-  };
   fly();
   return box;
 }
-
-/**
- * De slee vliegt achterin bovenlangs, maakt een bocht en komt dan recht op de kijker af (de rendieren vooraan het grootst); dan zie je Rudolph van voren
- * (kop met rode neus) razendsnel tot bijna beeldvullend naderen, en daarna is het gewone scherm terug.
- * Het eigen geluid (Beheer) begint zodra je Rudolph van voren ziet.
- */
-const ZOOM_MS = 9000;
-const ZOOM_SOUND_AT = 0.74;  // Rudolph verschijnt van voren op ± 74 % van de vlucht
-function zoomPast(box) {
-  const w = h('div', { class: `sleigh-zoom${Math.random() < 0.5 ? ' from-right' : ''}` });
-  const side = h('div', { class: 'zs' }); side.innerHTML = waveSleighSvg();
-  const front = h('div', { class: 'zf' }); front.innerHTML = RUDOLPH_SVG;
-  w.append(side, front);
-  front.addEventListener('animationend', (e) => { if (e.target === front) { w.remove(); box.classList.remove('front'); } });
-  box.classList.add('front');  // even vóór de titel langs
-  box.append(w);
-  const snd = state.zoomSound;
-  if (snd) setTimeout(() => { if (w.isConnected) playClip(snd.path, false, snd); }, ZOOM_MS * ZOOM_SOUND_AT);
-}
-
-/** Eigen geluid bij Rudolph uit de instellingen (028); null = stil. */
-function zoomSoundFrom(st) {
-  if (!st?.zoom_sound_path) return null;
-  const s = { path: st.zoom_sound_path, start: st.zoom_sound_start || 0, end: st.zoom_sound_end || null };
-  loadClip(s.path);   // vooraf laden, dan klinkt het meteen op het goede moment
-  return s;
-}
-
-/** Rudolph van voren, als tekenfilmfiguur: grote glanzende ogen, bolle wangen, kort gewei, lachende mond, rood tuig met bellen en een gloeiende rode neus. */
-const RUDOLPH_SVG = `<svg viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg" stroke-linecap="round" stroke-linejoin="round">
- <defs>
-  <radialGradient id="rh" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#c98a52"/><stop offset=".65" stop-color="#a5662f"/><stop offset="1" stop-color="#6e3f1a"/></radialGradient>
-  <radialGradient id="rm" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#f6e2c4"/><stop offset=".7" stop-color="#e2bf93"/><stop offset="1" stop-color="#c99b6a"/></radialGradient>
-  <radialGradient id="rc" cx=".5" cy=".2" r=".8"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e9d6bb"/></radialGradient>
-  <radialGradient id="rn" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#fff2e8"/><stop offset=".18" stop-color="#ff8a7a"/><stop offset=".5" stop-color="#ff2236"/><stop offset="1" stop-color="#a3001a"/></radialGradient>
-  <radialGradient id="rg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff5a4a" stop-opacity=".75"/><stop offset=".35" stop-color="#ff3a3a" stop-opacity=".3"/><stop offset="1" stop-color="#ff2a3c" stop-opacity="0"/></radialGradient>
-  <linearGradient id="ra" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#5e3b20"/><stop offset="1" stop-color="#9a6c45"/></linearGradient>
-  <radialGradient id="ri" cx=".42" cy=".38" r=".65"><stop offset="0" stop-color="#8a5428"/><stop offset=".7" stop-color="#4a2a12"/><stop offset="1" stop-color="#2a170a"/></radialGradient>
-  <linearGradient id="rs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8303f"/><stop offset="1" stop-color="#9a0e1f"/></linearGradient>
-  <radialGradient id="rb" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff3c0"/><stop offset=".5" stop-color="#e8b64a"/><stop offset="1" stop-color="#8f6216"/></radialGradient>
- <linearGradient id="rkf" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
-  <mask id="rk" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="420"><rect x="0" y="290" width="400" height="130" fill="url(#rkf)"/></mask>
- </defs>
- <g stroke="#3d2412" stroke-width="3">
-  <g mask="url(#rk)">
-  <path d="M142 306 C134 356 128 392 118 420 L282 420 C272 392 266 356 258 306 Z" fill="url(#rh)"/>
-  <path d="M160 330 C170 360 182 392 200 420 C218 392 230 360 240 330 C226 346 174 346 160 330 Z" fill="url(#rc)" stroke="none"/>
-  </g>
-  <g fill="none" stroke="#5e3a1e" stroke-width="17">
-   <path d="M164 132 C156 104 140 82 124 56"/><path d="M146 92 C130 90 116 84 104 74"/><path d="M128 62 C130 46 128 34 122 22"/>
-   <path d="M236 132 C244 104 260 82 276 56"/><path d="M254 92 C270 90 284 84 296 74"/><path d="M272 62 C270 46 272 34 278 22"/>
-  </g>
-  <g fill="none" stroke="#9b6c43" stroke-width="7" stroke-opacity=".8"><path d="M164 132 C156 104 140 82 124 56"/><path d="M146 92 C130 90 116 84 104 74"/><path d="M128 62 C130 46 128 34 122 22"/>
-   <path d="M236 132 C244 104 260 82 276 56"/><path d="M254 92 C270 90 284 84 296 74"/><path d="M272 62 C270 46 272 34 278 22"/>
-  </g>
-  <path d="M124 176 C94 150 58 146 30 156 C46 186 90 204 128 198 Z" fill="url(#rh)"/>
-  <path d="M116 180 C94 164 68 160 50 164 C64 182 94 192 118 190 Z" fill="#f0c4ae" stroke="none"/>
-  <path d="M276 176 C306 150 342 146 370 156 C354 186 310 204 272 198 Z" fill="url(#rh)"/>
-  <path d="M284 180 C306 164 332 160 350 164 C336 182 306 192 282 190 Z" fill="#f0c4ae" stroke="none"/>
-  <path d="M200 112 C262 112 298 150 298 208 C298 262 278 300 252 322 C236 336 220 342 200 342 C180 342 164 336 148 322 C122 300 102 262 102 208 C102 150 138 112 200 112 Z" fill="url(#rh)"/>
-  <path d="M184 120 C186 104 196 98 204 104 C206 94 218 94 220 106 C212 108 208 116 206 124 C200 116 192 116 184 120 Z" fill="#8a5026"/>
-  <path d="M200 226 C248 226 270 252 270 284 C270 318 240 338 200 338 C160 338 130 318 130 284 C130 252 152 226 200 226 Z" fill="url(#rm)"/>
- </g>
- <ellipse cx="128" cy="262" rx="16" ry="10" fill="#e98a7a" opacity=".45"/><ellipse cx="272" cy="262" rx="16" ry="10" fill="#e98a7a" opacity=".45"/>
- <g stroke="#2a170a" stroke-width="3">
-  <ellipse cx="160" cy="184" rx="27" ry="32" fill="#fff"/>
-  <ellipse cx="240" cy="184" rx="27" ry="32" fill="#fff"/>
- </g>
- <circle cx="167" cy="190" r="19" fill="url(#ri)"/><circle cx="233" cy="190" r="19" fill="url(#ri)"/>
- <circle cx="169" cy="192" r="10" fill="#120a04"/><circle cx="235" cy="192" r="10" fill="#120a04"/>
- <circle cx="161" cy="182" r="7" fill="#fff"/><circle cx="175" cy="199" r="3" fill="#fff"/>
- <circle cx="229" cy="182" r="7" fill="#fff"/><circle cx="243" cy="199" r="3" fill="#fff"/>
- <path d="M133 176 C140 152 178 148 187 170" fill="none" stroke="#2a170a" stroke-width="5"/>
- <path d="M267 176 C260 152 222 148 213 170" fill="none" stroke="#2a170a" stroke-width="5"/>
- <path d="M140 138 C152 128 168 128 180 134" fill="none" stroke="#5a3418" stroke-width="6"/>
- <path d="M260 138 C248 128 232 128 220 134" fill="none" stroke="#5a3418" stroke-width="6"/>
- <path d="M168 300 C180 324 220 324 232 300 C220 308 180 308 168 300 Z" fill="#6a1c1c" stroke="#3d2412" stroke-width="3"/>
- <path d="M186 312 C194 320 206 320 214 312 C206 309 194 309 186 312 Z" fill="#f07a86"/>
- <path d="M126 326 C156 352 244 352 274 326 L280 348 C248 378 152 378 120 348 Z" fill="url(#rs)" stroke="#5a0a12" stroke-width="3"/>
- <circle cx="200" cy="376" r="18" fill="url(#rb)" stroke="#6a4810" stroke-width="2"/><path d="M190 382 L210 382" stroke="#5a3a0c" stroke-width="3"/>
- <circle cx="150" cy="358" r="9" fill="url(#rb)" stroke="#6a4810" stroke-width="2"/><circle cx="250" cy="358" r="9" fill="url(#rb)" stroke="#6a4810" stroke-width="2"/>
- <circle class="rn-glow" cx="200" cy="262" r="95" fill="url(#rg)"/>
- <circle cx="200" cy="262" r="33" fill="url(#rn)" stroke="#8a0014" stroke-width="2"/>
- <ellipse cx="189" cy="250" rx="11" ry="7" fill="#fff" opacity=".85"/>
-</svg>`;
 
 /**
  * De slee met een golvende beweging: elk onderdeel (rendierpaar, teugels, slee) krijgt een eigen
@@ -1347,7 +1237,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=121';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=122';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -2556,7 +2446,6 @@ async function reloadQuestions() {
       state.countdownBpm = st.countdown_bpm || 0;
       state.endVideo = st.end_video_path ? { path: st.end_video_path, end: st.end_video_end || null } : null;
       state.prank = 'prank_enabled' in st ? Boolean(st.prank_enabled) : undefined;
-      state.zoomSound = zoomSoundFrom(st);
       preloadMusic();
     }
   } catch { /* oude instellingen houden */ }
@@ -2768,8 +2657,8 @@ function loadClip(path) {
   return c;
 }
 
-/** Afspelen; moet binnen een tik worden aangeroepen (dan mag de browser geluid maken). Eventueel een stuk: { start, end } in seconden. */
-function playClip(path, reverse, { start = 0, end = null } = {}) {
+/** Afspelen; moet binnen een tik worden aangeroepen (dan mag de browser geluid maken). */
+function playClip(path, reverse) {
   const ctx = clipContext();
   if (!ctx) return;
   stopClip();
@@ -2788,8 +2677,7 @@ function playClip(path, reverse, { start = 0, end = null } = {}) {
       try { ctx.suspend(); } catch { /* */ }       // geluidskanaal weer dicht (laat Spotify ongestoord)
     };
     if (ctx.state === 'suspended') ctx.resume();
-    const from = reverse ? 0 : Math.min(start || 0, Math.max(0, src.buffer.duration - 0.05));
-    if (!reverse && end && end > from) src.start(0, from, end - from); else src.start(0, from);
+    src.start();
     token.src = src;
   }).catch(() => toast('Het geluidsfragment kon niet worden geladen.'));
 }
