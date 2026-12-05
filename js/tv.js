@@ -2226,7 +2226,16 @@ function stage(kind, ...children) {
 }
 
 function heroLayout(...children) {
-  return [h('div', { class: 'hero-bg', 'aria-hidden': 'true' }), h('div', { class: 'hero-content' }, children)];
+  return [h('div', { class: 'hero-bg', 'aria-hidden': 'true' }), poleStar(), h('div', { class: 'hero-content' }, children)];
+}
+
+/** Fonkelende poolster precies op de grote ster in de sfeerfoto (glans, kruisstralen en schuine stralen die los van elkaar ademen). */
+function poleStar() {
+  return h('div', { class: 'polestar', 'aria-hidden': 'true' },
+    h('div', { class: 'ps-glow' }),
+    h('div', { class: 'ps-cross' }, h('i', { class: 'ps-ray' }), h('i', { class: 'ps-ray v' })),
+    h('div', { class: 'ps-diag' }, h('i', { class: 'ps-ray d1' }), h('i', { class: 'ps-ray d2' })),
+    h('div', { class: 'ps-flash' }));
 }
 
 // ---------------------------------------------------------------- achtergrondmuziek
