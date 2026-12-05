@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=118';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=118';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=118';
+} from './common.js?v=119';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=119';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=119';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=118';
+} from './scoring.js?v=119';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -85,6 +85,7 @@ async function afterLogin() {
     state.countdownBpm = settings?.countdown_bpm || 0;
     state.endVideo = settings?.end_video_path ? { path: settings.end_video_path, end: settings.end_video_end || null } : null;
     state.prank = settings && 'prank_enabled' in settings ? Boolean(settings.prank_enabled) : undefined;  // undefined = 027 nog niet uitgevoerd
+    state.zoomSound = zoomSoundFrom(settings);
     preloadMusic();
   } catch (e) {
     return renderLogin(errorText(e));
@@ -864,22 +865,35 @@ function shootStar(c) {
 /**
  * Af en toe vliegt de kerstman met zijn slee en rendieren door de lucht (achter de naam).
  * Eerste na ± 8 s, daarna om de 1 à 1⅔ minuut; soms ver weg, soms dichterbij. Stopt vanzelf zodra het scherm weg is.
+ * Recht op de kijker af (Rudolph): vast schema, 2 minuten na het welkomstscherm en daarna elke 8 minuten.
  */
+const ZOOM_FIRST_MS = 2 * 60 * 1000;
+const ZOOM_EVERY_MS = 8 * 60 * 1000;
+let zoomDue = 0;   // tijdstip van de volgende Rudolph-vlucht (loopt door als je van het ene welkomstscherm naar het andere gaat)
 function sleighLayer() {
   const box = h('div', { class: 'sleigh-layer', 'aria-hidden': 'true' });
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return box;
   let shown = false;
+  const busy = () => document.hidden || box.querySelector('.sleigh-fly, .sleigh-zoom');
   const fly = () => {
     if (!box.isConnected) { if (shown) return; setTimeout(fly, 500); return; }
-    if (!shown) { shown = true; setTimeout(fly, 8000); return; }
+    if (!shown) {
+      shown = true;
+      // Eerste keer (of na een tijd zonder welkomstscherm): Rudolph over 2 minuten
+      if (!zoomDue || zoomDue < Date.now() - 60000) zoomDue = Date.now() + ZOOM_FIRST_MS;
+      setTimeout(fly, 8000);
+      setTimeout(zoomTick, 1000);
+      return;
+    }
     // Nooit twee tegelijk: in een achtergrondtabblad staan animaties stil terwijl de timer doorloopt.
-    if (document.hidden || box.querySelector('.sleigh-fly')) { setTimeout(fly, 3000); return; }
+    if (busy()) { setTimeout(fly, 3000); return; }
+    // Komt Rudolph zo meteen, dan nu geen gewone vlucht (die zou hem ophouden)
+    const left = zoomDue - Date.now();
+    if (left < 35000) { setTimeout(fly, Math.max(0, left) + 15000); return; }
     const g = document.createElement('div');
     // soort vlucht: gewoon, ver weg, uit de verte naderbij, of de verte in
     const r = Math.random();
-    // af en toe (1 op de 6) recht op de kijker af tot Rudolph bijna het hele beeld vult
-    if (r < 1 / 6) { zoomPast(box); setTimeout(fly, 60000 + Math.random() * 40000); return; }
-    const depth = r < 0.4 ? '' : r < 0.55 ? ' far' : r < 0.78 ? ' come' : ' go';
+    const depth = r < 0.28 ? '' : r < 0.46 ? ' far' : r < 0.74 ? ' come' : ' go';
     g.className = `sleigh-fly${Math.random() < 0.5 ? ' from-right' : ''}${depth}`;
     g.style.top = `${2.5 + Math.random() * 2.5}%`;  // bovenin, boven de naam langs (ruimte voor het op en neer zweven)
     g.innerHTML = waveSleighSvg();
@@ -892,6 +906,15 @@ function sleighLayer() {
     box.append(g);
     setTimeout(fly, 60000 + Math.random() * 40000);  // om de 1 à 1⅔ minuut
   };
+  const zoomTick = () => {
+    if (!box.isConnected) return;
+    const left = zoomDue - Date.now();
+    if (left > 0) { setTimeout(zoomTick, Math.min(left, 5000)); return; }
+    if (busy()) { setTimeout(zoomTick, 1000); return; }
+    zoomDue = Date.now() + ZOOM_EVERY_MS;
+    zoomPast(box);
+    setTimeout(zoomTick, 5000);
+  };
   fly();
   return box;
 }
@@ -899,7 +922,10 @@ function sleighLayer() {
 /**
  * De slee komt uit de verte aanvliegen, maakt een bocht en draait recht naar de kijker toe; dan zie je Rudolph van voren
  * (kop met rode neus) razendsnel tot bijna beeldvullend naderen, en daarna is het gewone scherm terug.
+ * Het eigen geluid (Beheer) begint op het moment dat Rudolph naar je toe draait.
  */
+const ZOOM_MS = 6000;
+const ZOOM_SOUND_AT = 0.6;   // Rudolph verschijnt van voren op 60 % van de vlucht
 function zoomPast(box) {
   const w = h('div', { class: `sleigh-zoom${Math.random() < 0.5 ? ' from-right' : ''}` });
   const side = h('div', { class: 'zs' }); side.innerHTML = waveSleighSvg();
@@ -908,6 +934,16 @@ function zoomPast(box) {
   front.addEventListener('animationend', (e) => { if (e.target === front) { w.remove(); box.classList.remove('front'); } });
   box.classList.add('front');  // even vóór de titel langs
   box.append(w);
+  const snd = state.zoomSound;
+  if (snd) setTimeout(() => { if (w.isConnected) playClip(snd.path, false, snd); }, ZOOM_MS * ZOOM_SOUND_AT);
+}
+
+/** Eigen geluid bij Rudolph uit de instellingen (028); null = stil. */
+function zoomSoundFrom(st) {
+  if (!st?.zoom_sound_path) return null;
+  const s = { path: st.zoom_sound_path, start: st.zoom_sound_start || 0, end: st.zoom_sound_end || null };
+  loadClip(s.path);   // vooraf laden, dan klinkt het meteen op het goede moment
+  return s;
 }
 
 /** Rudolph van voren: kop met gewei, oren, ogen, lichte snoet, rood tuig met gouden bel en een gloeiende rode neus. */
@@ -1291,7 +1327,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=118';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=119';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -2500,6 +2536,7 @@ async function reloadQuestions() {
       state.countdownBpm = st.countdown_bpm || 0;
       state.endVideo = st.end_video_path ? { path: st.end_video_path, end: st.end_video_end || null } : null;
       state.prank = 'prank_enabled' in st ? Boolean(st.prank_enabled) : undefined;
+      state.zoomSound = zoomSoundFrom(st);
       preloadMusic();
     }
   } catch { /* oude instellingen houden */ }
@@ -2711,8 +2748,8 @@ function loadClip(path) {
   return c;
 }
 
-/** Afspelen; moet binnen een tik worden aangeroepen (dan mag de browser geluid maken). */
-function playClip(path, reverse) {
+/** Afspelen; moet binnen een tik worden aangeroepen (dan mag de browser geluid maken). Eventueel een stuk: { start, end } in seconden. */
+function playClip(path, reverse, { start = 0, end = null } = {}) {
   const ctx = clipContext();
   if (!ctx) return;
   stopClip();
@@ -2731,7 +2768,8 @@ function playClip(path, reverse) {
       try { ctx.suspend(); } catch { /* */ }       // geluidskanaal weer dicht (laat Spotify ongestoord)
     };
     if (ctx.state === 'suspended') ctx.resume();
-    src.start();
+    const from = reverse ? 0 : Math.min(start || 0, Math.max(0, src.buffer.duration - 0.05));
+    if (!reverse && end && end > from) src.start(0, from, end - from); else src.start(0, from);
     token.src = src;
   }).catch(() => toast('Het geluidsfragment kon niet worden geladen.'));
 }
