@@ -1192,6 +1192,8 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 .welcome-brand { display: flex; flex-direction: column; align-items: center; gap: 2cqh; animation: welcome-in 1.6s ease both; }
 .brand-welcome { align-items: center; text-align: center; }
 .brand-welcome .brand-script { font-size: max(110px, 16cqw); }
+/* "Kerstborrel": de krul van de K trekt het woord optisch naar rechts; iets terugschuiven zodat het onder B&S staat */
+.brand-borrel .brand-script { transform: translateX(-.75cqw); }
 /* "B&S" boven de naam: zelfde sierlijke letter, in goud */
 .welcome-bs {
   position: relative; display: inline-block; line-height: 1; margin-bottom: 1.5cqh;

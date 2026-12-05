@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=113';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=113';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=113';
+} from './common.js?v=114';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=114';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=114';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=113';
+} from './scoring.js?v=114';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -148,7 +148,7 @@ function showRemoteQr() {
 
 async function newGame() {
   playMusic(state.music?.start); // binnen de tik starten
-  state.welcome = true;          // eerst een rustig welkomstscherm, pas na een tik de QR-code
+  state.welcome = 'borrel';      // eerst "B&S Kerstborrel" (mag lang blijven staan), na een tik "B&S Kerstquiz", na nog een tik de QR-code
   const { data, error } = await sb.rpc('create_game');
   if (error) return toast(errorText(error));
   openGame(data);
@@ -467,7 +467,9 @@ function renderEndFilm() {
 
 /** Welkomstscherm: alleen de naam, de sfeerfoto en de muziek. Tik ergens → wachtruimte met QR-code. */
 function renderWelcome() {
+  const borrel = state.welcome === 'borrel';
   const go = () => {
+    if (state.welcome === 'borrel') { state.welcome = 'quiz'; return renderWelcome(); }  // tweede welkomstscherm
     state.welcome = false;
     // Muziek laten doorlopen; alleen starten als er (nog) niets speelt
     const p = musicPlayer(state.music?.start);
@@ -481,8 +483,9 @@ function renderWelcome() {
     safeFx(shootingStars),
     safeFx(sleighLayer),
     safeFx(titleSnow),
-    h('button', { class: 'welcome-tap', 'aria-label': 'Verder naar de kamercode', onclick: go },
-      h('div', { class: 'welcome-brand' }, withSparkles(h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'))), brandTitle('brand-welcome'), ornament()))));
+    h('button', { class: 'welcome-tap', 'aria-label': borrel ? 'Verder naar de Kerstquiz' : 'Verder naar de kamercode', onclick: go },
+      h('div', { class: 'welcome-brand' }, withSparkles(h('span', { class: 'welcome-bs', 'aria-hidden': 'true' }, h('span', { class: 'bs-text' }, 'B&S'))),
+        brandTitle(`brand-welcome${borrel ? ' brand-borrel' : ''}`, borrel ? 'Kerstborrel' : undefined), ornament()))));
   // Alleen de naam in beeld: geen menu, geen knoppen. Na de tik verschijnt het menu weer (wachtruimte).
 }
 
@@ -1205,7 +1208,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=113';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=114';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
