@@ -1162,7 +1162,7 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 }
 @keyframes gold-shine { from { background-position: 130% 0; } to { background-position: -30% 0; } }
 @keyframes gold-glow { from { box-shadow: 0 0 0 rgba(255, 205, 110, 0); } to { box-shadow: 0 0 34px rgba(255, 205, 110, .55); } }
-/* "Wie is dit?"-foto's vaag in de sneeuwbol: rond, zachte rand, faden in en uit */
+/* "Wie is dit?"-foto's vaag in de sneeuwbol: rond, zachte rand, faden in en uit (zonder te krimpen: dat leek alsof de bol verschoof) */
 .globe-photos {
   position: absolute; z-index: 0; pointer-events: none; border-radius: 50%; overflow: hidden;
   -webkit-mask-image: radial-gradient(circle, #000 45%, transparent 70%); mask-image: radial-gradient(circle, #000 45%, transparent 70%);
@@ -1173,9 +1173,9 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
   opacity: 0; animation: globe-photo 8s ease-in-out forwards;
 }
 @keyframes globe-photo {
-  0% { opacity: 0; transform: scale(1.06); }
+  0% { opacity: 0; }
   30%, 62% { opacity: .3; }
-  100% { opacity: 0; transform: scale(1); }
+  100% { opacity: 0; }
 }
 /* Geheim in de kerstbol: lang vasthouden → tekst weg, beeld schudt, sneeuwstorm in de bol, foto verschijnt */
 .globe-egg {
@@ -1364,13 +1364,14 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
   100% { opacity: 0; transform: scale(.2) rotate(calc(var(--r, 0deg) + 30deg)); }
 }
 .welcome-brand .ornament { width: min(520px, 40cqw); }
-.ornament .orn-star { font: inherit; display: inline-block; }
+.ornament .orn-star { display: block; flex: none; width: .78em; height: .78em; }
+.orn-star svg { display: block; width: 100%; height: 100%; fill: currentColor; overflow: visible; }
 .orn-star.twinkle { animation: orn-twinkle 1.4s ease-in-out 1; }
 @keyframes orn-twinkle {
-  0% { transform: scale(1) rotate(0); filter: none; }
-  35% { transform: scale(2) rotate(45deg); filter: brightness(1.8) drop-shadow(0 0 6px #fff3c4) drop-shadow(0 0 14px rgba(240, 200, 110, .9)); }
-  60% { transform: scale(1.25) rotate(70deg); filter: brightness(1.3) drop-shadow(0 0 4px rgba(240, 200, 110, .7)); }
-  100% { transform: scale(1) rotate(90deg); filter: none; }
+  0% { transform: scale(1); filter: none; }
+  35% { transform: scale(1.9); filter: brightness(1.8) drop-shadow(0 0 3px #fff3c4) drop-shadow(0 0 8px rgba(240, 200, 110, .9)); }
+  60% { transform: scale(1.2); filter: brightness(1.3) drop-shadow(0 0 3px rgba(240, 200, 110, .7)); }
+  100% { transform: scale(1); filter: none; }
 }
 /* Titel die af en toe tot sneeuw verstuift (canvas boven de letters) */
 .title-snow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }

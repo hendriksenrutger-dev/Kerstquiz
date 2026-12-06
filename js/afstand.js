@@ -1,8 +1,8 @@
 // Afstandsbediening (#afstand): de telefoon van de quizmaster bedient de tv (tablet).
 // Ingelogd als beheerder. Een tik zet "volgende" of "vorige" in remote_commands;
 // de tv ziet dat direct en tikt zelf op zijn ▶- of ◀-knop.
-import { sb, h, mount, toast, loginForm, errorText, fetchQuestions, liveSync } from './common.js?v=133';
-import { judgeOpen } from './scoring.js?v=133';
+import { sb, h, mount, toast, loginForm, errorText, fetchQuestions, liveSync } from './common.js?v=134';
+import { judgeOpen } from './scoring.js?v=134';
 
 const state = { game: null, questions: [], stop: null, judge: null };
 
