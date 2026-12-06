@@ -617,6 +617,13 @@ export function loopingSpotifyPlayer(link) {
       ctrl = null;
       el.remove();
     },
+    /** Verder spelen waar het gepauzeerd was (play() begint bij Spotify opnieuw, bij een afspeellijst vanaf het eerste nummer). */
+    resume() {
+      if (!ctrl) return this.play();
+      wanted = true; lastUpdate = Date.now();
+      if (typeof ctrl.resume === 'function') ctrl.resume(); else if (last.isPaused) ctrl.togglePlay();
+      watch();
+    },
     pause() {
       wanted = false;
       clearTimeout(restartTimer);
@@ -635,7 +642,7 @@ function musicDebug() {
 // ---------- Versie (altijd de nieuwste versie laden) ----------
 
 // Bij elke nieuwe versie ophogen, samen met version.txt en de ?v=… in index.html en de imports.
-export const APP_VERSION = '129';
+export const APP_VERSION = '130';
 
 /**
  * GitHub Pages en Safari bewaren bestanden een tijd in de cache. Is er een nieuwere

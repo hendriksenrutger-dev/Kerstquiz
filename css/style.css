@@ -1185,11 +1185,21 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 .globe-egg.ge-run { visibility: visible; opacity: 1; transition: opacity .5s ease; }
 .globe-egg.ge-out { opacity: 0; transition: opacity 1.2s ease; }
 .ge-photo, .ge-fog, .ge-snow, .ge-glass { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ge-photo { background: center 32% / cover no-repeat; opacity: 0; }
-.ge-run .ge-photo { animation: ge-photo 4.5s ease-out forwards; }
+/* Foto komt op uit de sneeuw: eerst een zachte, wazige laag, die overvloeit in de (licht wazige) foto.
+   Beide lagen hebben een vaste vervaging; alleen doorzichtigheid en grootte bewegen (licht voor de tablet). */
+.ge-photo { background: center 32% / cover no-repeat; opacity: 0; will-change: opacity, transform; }
+.ge-photo-soft { filter: blur(10px) brightness(1.3); }
+.ge-photo-sharp { filter: blur(1.8px) saturate(.92); }
+.ge-run .ge-photo-soft { animation: ge-photo-soft 4.5s ease-out forwards; }
+.ge-run .ge-photo-sharp { animation: ge-photo 4.5s ease-out forwards; }
+@keyframes ge-photo-soft {
+  0%, 22% { opacity: 0; transform: scale(1.12); }
+  55% { opacity: .85; transform: scale(1.05); }
+  100% { opacity: 0; transform: scale(1); }
+}
 @keyframes ge-photo {
-  0%, 22% { opacity: 0; filter: blur(10px) brightness(1.3); transform: scale(1.12); }
-  100% { opacity: 1; filter: blur(1.8px) saturate(.92); transform: scale(1); }
+  0%, 40% { opacity: 0; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
 }
 /* beslagen glas: grote delen wazig en melkig (onregelmatige vlekken), in het midden wat helderder */
 .ge-fog {
@@ -1217,6 +1227,7 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 /* het hele beeld schudt (als een sneeuwbol in je hand), de bol precies mee */
 .polestar { transition: opacity .25s ease; }
 .egg-shake .polestar { opacity: 0; }   /* eigen draaipunt: zou los van de foto schudden */
+.welcome .hero-bg { will-change: transform; }  /* eigen laag vooraf, zodat het schudden niet hapert bij de start */
 .egg-shake .hero-bg, .egg-shake .globe-egg { animation: egg-shake 1.7s cubic-bezier(.36, .07, .19, .97) both; }
 @keyframes egg-shake {
   /* in- en uitlopen vanaf de gewone stand (geen sprong bij begin en eind); tijdens het schudden iets ingezoomd zodat de randen niet zichtbaar worden */

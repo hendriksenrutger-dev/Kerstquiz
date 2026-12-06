@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=129';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=129';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=129';
+} from './common.js?v=130';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=130';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=130';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=129';
+} from './scoring.js?v=130';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -1240,9 +1240,13 @@ function reportScreen(v) {
  */
 function globeEgg() {
   const box = h('div', { class: 'globe-egg', 'aria-hidden': 'true' });
-  const photo = h('div', { class: 'ge-photo' });
+  const soft = h('div', { class: 'ge-photo ge-photo-soft' });
+  const photo = h('div', { class: 'ge-photo ge-photo-sharp' });
   const canvas = h('canvas', { class: 'ge-snow' });
-  box.append(photo, h('div', { class: 'ge-fog' }), canvas, h('div', { class: 'ge-glass' }));
+  box.append(soft, photo, h('div', { class: 'ge-fog' }), canvas, h('div', { class: 'ge-glass' }));
+  // foto alvast klaarzetten (niet pas bij het starten), zodat hij niet midden in het schudden geladen wordt
+  const setPhoto = () => { const u = state.egg?.url; if (u && photo.dataset.url !== u) { photo.style.backgroundImage = soft.style.backgroundImage = `url("${u}")`; photo.dataset.url = u; } };
+  setTimeout(setPhoto, 1500); setTimeout(setPhoto, 6000);
   let hold = 0, from = null, swallow = false, running = null, storm = null;
 
   const place = () => {
@@ -1266,7 +1270,7 @@ function globeEgg() {
     if (!s || running) return;
     place();
     const egg = state.egg || {};
-    if (egg.url) photo.style.backgroundImage = `url("${egg.url}")`;
+    if (egg.url && photo.dataset.url !== egg.url) setPhoto();
     // Spotify even stil, anders klinkt het door elkaar
     const music = [...musicPlayers.values()].find((p) => p.isPlaying?.());
     try { music?.pause(); } catch { /* */ }
@@ -1288,7 +1292,7 @@ function globeEgg() {
       s.classList.remove('egg-on');
       box.classList.add('ge-out');
       setTimeout(() => { if (!running) { storm?.stop(); box.classList.remove('ge-run', 'ge-out'); } }, 1400);
-      try { if (music && box.isConnected) music.play(); } catch { /* */ }
+      try { if (music && box.isConnected) (music.resume || music.play).call(music); } catch { /* */ }  // verder waar hij was
     };
     const run = { stop };
     running = run;
@@ -1600,7 +1604,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=129';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=130';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -3059,7 +3063,10 @@ function playClip(path, reverse, { start = 0, end = null } = {}) {
     if (clipSrc !== token) return;                // intussen alweer gestopt of iets anders gestart
     const src = ctx.createBufferSource();
     src.buffer = reverse ? rev : fwd;
-    src.connect(ctx.destination);
+    // zacht in- en uitfaden: beginnen of stoppen midden in het geluid geeft anders een tik
+    const gain = ctx.createGain();
+    src.connect(gain); gain.connect(ctx.destination);
+    token.gain = gain;
     src.onended = () => {
       if (clipSrc !== token) return;
       clipSrc = null;
@@ -3067,7 +3074,14 @@ function playClip(path, reverse, { start = 0, end = null } = {}) {
     };
     if (ctx.state === 'suspended') ctx.resume();
     const from = reverse ? 0 : Math.min(start || 0, Math.max(0, src.buffer.duration - 0.05));
-    if (!reverse && end && end > from) src.start(0, from, end - from); else src.start(0, from);
+    const len = !reverse && end && end > from ? Math.min(end, src.buffer.duration) - from : src.buffer.duration - from;
+    const t0 = ctx.currentTime + 0.03;
+    const fadeIn = from > 0 ? 0.06 : 0.015, fadeOut = Math.min(0.35, len / 4);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(1, t0 + fadeIn);
+    gain.gain.setValueAtTime(1, Math.max(t0 + fadeIn, t0 + len - fadeOut));
+    gain.gain.linearRampToValueAtTime(0, t0 + len);
+    src.start(t0, from, len);
     token.src = src;
   }).catch(() => toast('Het geluidsfragment kon niet worden geladen.'));
 }
@@ -3075,8 +3089,20 @@ function playClip(path, reverse, { start = 0, end = null } = {}) {
 function stopClip() {
   const t = clipSrc;
   clipSrc = null;
-  try { t?.src?.stop(); } catch { /* */ }
-  if (t && clipCtx) { try { clipCtx.suspend(); } catch { /* */ } }
+  if (!t) return;
+  const ctx = clipCtx;
+  // kort uitfaden in plaats van hard afkappen (geen tik)
+  try {
+    if (t.gain && ctx && ctx.state === 'running') {
+      const now = ctx.currentTime;
+      t.gain.gain.cancelScheduledValues(now);
+      t.gain.gain.setValueAtTime(t.gain.gain.value, now);
+      t.gain.gain.linearRampToValueAtTime(0, now + 0.2);
+      t.src?.stop(now + 0.22);
+    } else t.src?.stop();
+  } catch { try { t.src?.stop(); } catch { /* */ } }
+  // geluidskanaal pas dicht na het uitfaden, en alleen als er intussen niets nieuws speelt
+  setTimeout(() => { if (!clipSrc && clipCtx) { try { clipCtx.suspend(); } catch { /* */ } } }, 300);
 }
 
 // ---------------------------------------------------------------- foto langzaam onthullen
