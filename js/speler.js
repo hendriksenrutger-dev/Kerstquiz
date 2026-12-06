@@ -2,9 +2,9 @@
 import {
   sb, h, mount, toast, load, save, LETTERS, syncClock, secondsLeft,
   fetchQuestions, fetchGame, errorText, liveSync, brandTitle, inScarePhase,
-} from './common.js?v=135';
-import { parseNumber, formatNumber } from './scoring.js?v=135';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=135';
+} from './common.js?v=136';
+import { parseNumber, formatNumber } from './scoring.js?v=136';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=136';
 
 const PLAYER_KEY = 'kerstquiz_speler';
 
