@@ -1283,6 +1283,18 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 /* Golf door de span: van het voorste rendier via de andere rendieren naar de slee */
 .sleigh-fly .sw { animation: sleigh-wave 1.6s ease-in-out infinite alternate; animation-delay: calc(var(--d) * .3s - 4s); }
 @keyframes sleigh-wave { from { transform: translateY(-5.5px); } to { transform: translateY(5.5px); } }
+/* De slee volgt de achterste rendieren: gaan die omhoog, dan kantelt de slee mee schuin omhoog (en andersom).
+   De kerstman beweegt zachtjes mee: zijn arm met de teugels op en neer, zijn lijf en hoofd een tikje later.
+   Zelfde ritme als de golf door de span; de vertraging (rendieren achteraan: --d ≈ 3) laat het op hen aansluiten. */
+.sleigh-fly .sl-tilt, .sleigh-fly .sl-arm, .sleigh-fly .sl-body, .sleigh-fly .sl-head { animation: 1.6s ease-in-out infinite alternate; }
+.sleigh-fly .sl-tilt { transform-origin: 30px -12px; animation-name: sl-tilt; animation-delay: -3.1s; }
+.sleigh-fly .sl-arm { transform-origin: 67px -44px; animation-name: sl-arm; animation-delay: -3s; }
+.sleigh-fly .sl-body { transform-origin: 58px -22px; animation-name: sl-body; animation-delay: -2.9s; }
+.sleigh-fly .sl-head { transform-origin: 64px -51px; animation-name: sl-head; animation-delay: -2.7s; }
+@keyframes sl-tilt { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+@keyframes sl-arm { from { transform: rotate(-9deg); } to { transform: rotate(6deg); } }
+@keyframes sl-body { from { transform: rotate(-2.2deg); } to { transform: rotate(1.8deg); } }
+@keyframes sl-head { from { transform: rotate(-4deg) translateY(-.4px); } to { transform: rotate(3deg) translateY(.4px); } }
 /* In een bocht (uit de verte of de verte in): schuin gekanteld, van onder of van boven gezien */
 .sleigh-fly.come, .sleigh-fly.go { perspective: 700px; }
 .sleigh-fly.come svg { animation: sleigh-bob 4.6s ease-in-out infinite alternate, sleigh-light-come 26s ease-in forwards, sleigh-turn-come 26s ease-in-out forwards; }
