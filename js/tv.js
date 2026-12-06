@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=130';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=130';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=130';
+} from './common.js?v=131';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=131';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=131';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=130';
+} from './scoring.js?v=131';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -672,11 +672,15 @@ function snowFlakes({ cls = 'snow', density = 7000 } = {}) {
     const z = Math.random() ** 1.25;  // meeste vlokjes ver weg, een paar dichtbij
     const kind = z > 0.4 && Math.random() < 0.3 ? 'crystal' : Math.random() < 0.22 ? 'clump' : 'soft';
     const s = kind === 'crystal' ? 11 + z * 20 : kind === 'clump' ? 7 + z * 14 : 3.5 + z * 11;
+    const v = 14 + z * 48 + Math.random() * 10;                // valsnelheid (px/s)
+    // De wind duwt de sneeuw naar rechts. Vlokjes beginnen daarom ook links buiten beeld (zo ver als ze
+    // tijdens het vallen opschuiven), zodat er links net zo veel sneeuw valt als rechts.
+    const drift = (0.4 + z) * 18 * (ht / v);
     return {
       z, kind, s,
       img: kind === 'crystal' ? sp.crystals[Math.floor(Math.random() * 3)] : kind === 'clump' ? sp.clumps[Math.floor(Math.random() * 3)] : sp.soft,
-      x: Math.random() * (w + 80) - 40, y: top ? -s * 2 : Math.random() * ht,
-      v: 14 + z * 48 + Math.random() * 10,                    // valsnelheid (px/s)
+      x: Math.random() * (w + drift + 40) - drift - 20, y: top ? -s * 2 : Math.random() * ht,
+      v,
       sway: 6 + Math.random() * 18, swayT: 2.5 + Math.random() * 3.5, phase: Math.random() * 6.3,
       rot: Math.random() * 6.3, spin: (Math.random() - 0.5) * (kind === 'crystal' ? 1.2 : 0.4),
       a: 0.35 + z * 0.6,
@@ -717,9 +721,11 @@ function snowFlakes({ cls = 'snow', density = 7000 } = {}) {
       f.y += gy * dt;
       f.x += (wind * (0.4 + f.z) + gx + Math.cos(sec * 6.2832 / f.swayT + f.phase) * f.sway) * dt;
       f.rot += f.spin * dt;
-      if (f.y > ht + f.s * 2 || f.x > w + 60) {
-        Object.assign(f, flake(true));
-        if (gusting) { f.x = -20 - Math.random() * 40; f.y = Math.random() * ht; }  // tijdens de vlaag: nieuwe sneeuw waait van links binnen
+      if (f.y > ht + f.s * 2) Object.assign(f, flake(true));
+      else if (f.x > w + 60) {
+        // rechts uit beeld gewaaid: komt links weer binnen (zoals sneeuw die van buiten beeld aanwaait)
+        Object.assign(f, flake(false));
+        f.x = -f.s * 2 - Math.random() * 40;
       }
       const px = f.x * d, py = f.y * d, ps = f.s * d;
       ctx.globalAlpha = f.a;
@@ -1623,7 +1629,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=130';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=131';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
