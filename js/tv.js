@@ -621,6 +621,7 @@ function snowLayer({ cls = 'snow', density = 7000, speed = 1, alpha = 1, flakes:
  * De vormen worden één keer vooraf getekend (plaatjes), zodat het licht blijft voor de tablet.
  */
 let snowSprites = null;
+let snowGust = 0;  // starttijd (performance.now) van de windvlaag waarmee de titel verstuift; de vallende sneeuw waait mee
 function makeSnowSprites() {
   if (snowSprites) return snowSprites;
   const sheet = (n, paint) => { const k = document.createElement('canvas'); k.width = k.height = n; paint(k.getContext('2d'), n); return k; };
@@ -695,13 +696,31 @@ function snowFlakes({ cls = 'snow', density = 7000 } = {}) {
     const sec = t / 1000;
     // rustige wind die af en toe aanzwelt
     const wind = 10 + Math.sin(sec / 7) * 14 + Math.max(0, Math.sin(sec / 23)) ** 3 * 30;
+    // windvlaag (titel verstuift): trekt van links naar rechts over het scherm, net zo snel als door de letters
+    const ge = snowGust ? t - snowGust : -1;
+    const gusting = ge >= 0 && ge < 7000;
+    const front = gusting ? (ge / 1600) * (w + 200) - 100 : -1e9;
+    const k = Math.max(0.6, w / 1280);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, c.width, c.height);
     for (const f of list) {
       f.y += f.v * dt;
-      f.x += (wind * (0.4 + f.z) + Math.cos(sec * 6.2832 / f.swayT + f.phase) * f.sway) * dt;
+      let gx = 0, gy = 0;
+      if (gusting && f.x < front) {
+        // hoe lang geleden de vlaag dit vlokje bereikte: snel aanzwellen, langzaam uitwaaien
+        const since = (front - f.x) / (w + 200) * 1600;
+        const g = Math.min(1, since / 350) * Math.exp(-since / 2200);
+        gx = g * 520 * k * (0.45 + f.z);
+        gy = -g * 70 * k * Math.sin(f.phase + since / 300);       // wervelend op en neer
+        f.rot += g * 6 * dt * (f.kind === 'soft' ? 0 : 1);         // kristallen tollen mee
+      }
+      f.y += gy * dt;
+      f.x += (wind * (0.4 + f.z) + gx + Math.cos(sec * 6.2832 / f.swayT + f.phase) * f.sway) * dt;
       f.rot += f.spin * dt;
-      if (f.y > ht + f.s * 2 || f.x > w + 60) Object.assign(f, flake(true));
+      if (f.y > ht + f.s * 2 || f.x > w + 60) {
+        Object.assign(f, flake(true));
+        if (gusting) { f.x = -20 - Math.random() * 40; f.y = Math.random() * ht; }  // tijdens de vlaag: nieuwe sneeuw waait van links binnen
+      }
       const px = f.x * d, py = f.y * d, ps = f.s * d;
       ctx.globalAlpha = f.a;
       if (f.kind === 'soft') { ctx.setTransform(1, 0, 0, 1, px, py); }
@@ -921,7 +940,7 @@ function runTitleSnow(c, stage, targets) {
     const frame = (now) => { try { stepFrame(now); } catch (e) { bail(e); } };
     const stepFrame = (now) => {
       if (!c.isConnected) { unmask(); done(); return; }
-      if (!t0) t0 = now;
+      if (!t0) { t0 = now; snowGust = now; }  // de vallende sneeuw waait mee
       const t = now - t0;
       ctx.clearRect(0, 0, W, H);
       if (t < OUT) {
