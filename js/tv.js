@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=128';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=128';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=128';
+} from './common.js?v=129';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=129';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=129';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=128';
+} from './scoring.js?v=129';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -509,6 +509,7 @@ function render() {
   else if (g.status !== 'final') bgMusic(null); // bij de eindstand beslist renderScoreboard
   setTimeout(syncPlayers, 1500);  // na de wissel: volgende spelers laden, oude opruimen
   setTimeout(prefetchNextPhoto, 1000);
+  setTimeout(warmFrost, 2500);
   if (g.status === 'lobby') return renderLobby();
   if (g.status !== 'answers') state.reveal = null; // bij terugkomen opnieuw laden
   if (g.status === 'question') return g.current_question_id ? renderQuestion() : renderRules();
@@ -1496,7 +1497,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=128';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=129';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -2365,53 +2366,85 @@ function frostLayer() {
     if (!c.isConnected) { if (tries++ < 120) requestAnimationFrame(draw); return; }
     const W = c.clientWidth, H = c.clientHeight;
     if (!W || !H) return;
-    const d = Math.min(window.devicePixelRatio || 1, 2);
-    c.width = Math.round(W * d); c.height = Math.round(H * d);
-    const ctx = c.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0);
-    ctx.lineCap = 'round';
-    const R = Math.min(W, H) * 0.5;
-    const branch = (x, y, ang, len, w, depth) => {
-      if (depth > 4 || len < 4) return;
-      const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
-      ctx.lineWidth = w; ctx.strokeStyle = `rgba(235, 245, 255, ${0.5 - depth * 0.07})`;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
-      const n = 3 + Math.floor(Math.random() * 3);
-      for (let k = 1; k <= n; k++) {
-        const t = k / (n + 1), bx = x + (x2 - x) * t, by = y + (y2 - y) * t, bl = len * (0.38 - t * 0.18) * (0.7 + Math.random() * 0.5);
-        branch(bx, by, ang - 1.05 + (Math.random() - 0.5) * 0.2, bl, w * 0.62, depth + 1);
-        branch(bx, by, ang + 1.05 + (Math.random() - 0.5) * 0.2, bl, w * 0.62, depth + 1);
-      }
-      branch(x2, y2, ang + (Math.random() - 0.5) * 0.4, len * 0.5, w * 0.7, depth + 1);
-    };
-    for (const [cx, cy, a0] of [[0, 0, 0], [W, 0, Math.PI / 2], [W, H, Math.PI], [0, H, Math.PI * 1.5]]) {
-      // ijswaas in de hoek
-      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.9);
-      g.addColorStop(0, 'rgba(225, 238, 255, .32)'); g.addColorStop(1, 'rgba(225, 238, 255, 0)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      ctx.shadowColor = 'rgba(190, 220, 255, .8)'; ctx.shadowBlur = 4;
-      for (let k = 0; k < 9; k++) {
-        const ang = a0 + 0.08 + (k / 8) * (Math.PI / 2 - 0.16) + (Math.random() - 0.5) * 0.15;
-        branch(cx, cy, ang, R * (0.45 + Math.random() * 0.35), 2.6, 0);
-      }
-      ctx.shadowBlur = 0;
-    }
-    // langs de randen: waas en kristallen die naar het midden groeien
-    for (const [x0, y0, x1, y1, ang] of [[0, 0, W, 0, Math.PI / 2], [0, H, W, H, -Math.PI / 2], [0, 0, 0, H, 0], [W, 0, W, H, Math.PI]]) {
-      const len = x0 === x1 ? W : H;
-      const g = ctx.createLinearGradient(x0 === x1 ? x0 : 0, y0 === y1 ? y0 : 0, x0 === x1 ? (x0 ? W - len * 0.3 : len * 0.3) : 0, y0 === y1 ? (y0 ? H - len * 0.3 : len * 0.3) : 0);
-      g.addColorStop(0, 'rgba(225, 238, 255, .22)'); g.addColorStop(1, 'rgba(225, 238, 255, 0)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      ctx.shadowColor = 'rgba(190, 220, 255, .8)'; ctx.shadowBlur = 4;
-      const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / (R * 0.32));
-      for (let k = 1; k < n; k++) {
-        const t = (k + (Math.random() - 0.5) * 0.6) / n;
-        branch(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, ang + (Math.random() - 0.5) * 0.7, R * (0.22 + Math.random() * 0.3), 2.2, 0);
-      }
-      ctx.shadowBlur = 0;
-    }
+    const art = frostArt(W, H);
+    c.width = art.width; c.height = art.height;
+    const ctx = c.getContext('2d');
+    // elke vraag net anders: willekeurig gespiegeld
+    const fx = Math.random() < 0.5, fy = Math.random() < 0.5;
+    ctx.setTransform(fx ? -1 : 1, 0, 0, fy ? -1 : 1, fx ? art.width : 0, fy ? art.height : 0);
+    ctx.drawImage(art, 0, 0);
   };
   requestAnimationFrame(draw);
   return c;
+}
+
+/**
+ * De ijsbloemen zelf, één keer getekend en daarna hergebruikt. Eerder werden ze bij elke
+ * meerkeuzevraag opnieuw getekend (tienduizenden lijntjes, elk met een eigen gloed); op de tablet
+ * hield dat het scherm seconden vast, zodat de tv achterliep op de telefoons.
+ * Nu: lijntjes zonder gloed op een los vel, en de gloed één keer over het geheel.
+ */
+let frostCache = null;  // { key, canvas }
+function frostArt(W, H) {
+  const d = Math.min(window.devicePixelRatio || 1, 2);
+  const key = `${W}x${H}@${d}`;
+  if (frostCache?.key === key) return frostCache.canvas;
+  const make = () => { const k = document.createElement('canvas'); k.width = Math.round(W * d); k.height = Math.round(H * d); return k; };
+  const out = make(), lines = make();
+  const o = out.getContext('2d'), l = lines.getContext('2d');
+  o.setTransform(d, 0, 0, d, 0, 0); l.setTransform(d, 0, 0, d, 0, 0);
+  l.lineCap = 'round';
+  const R = Math.min(W, H) * 0.5;
+  const branch = (x, y, ang, len, w, depth) => {
+    if (depth > 4 || len < 4) return;
+    const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+    l.lineWidth = w; l.strokeStyle = `rgba(235, 245, 255, ${0.5 - depth * 0.07})`;
+    l.beginPath(); l.moveTo(x, y); l.lineTo(x2, y2); l.stroke();
+    const n = 3 + Math.floor(Math.random() * 3);
+    for (let k = 1; k <= n; k++) {
+      const t = k / (n + 1), bx = x + (x2 - x) * t, by = y + (y2 - y) * t, bl = len * (0.38 - t * 0.18) * (0.7 + Math.random() * 0.5);
+      branch(bx, by, ang - 1.05 + (Math.random() - 0.5) * 0.2, bl, w * 0.62, depth + 1);
+      branch(bx, by, ang + 1.05 + (Math.random() - 0.5) * 0.2, bl, w * 0.62, depth + 1);
+    }
+    branch(x2, y2, ang + (Math.random() - 0.5) * 0.4, len * 0.5, w * 0.7, depth + 1);
+  };
+  for (const [cx, cy, a0] of [[0, 0, 0], [W, 0, Math.PI / 2], [W, H, Math.PI], [0, H, Math.PI * 1.5]]) {
+    // ijswaas in de hoek
+    const g = o.createRadialGradient(cx, cy, 0, cx, cy, R * 0.9);
+    g.addColorStop(0, 'rgba(225, 238, 255, .32)'); g.addColorStop(1, 'rgba(225, 238, 255, 0)');
+    o.fillStyle = g; o.fillRect(0, 0, W, H);
+    for (let k = 0; k < 9; k++) {
+      const ang = a0 + 0.08 + (k / 8) * (Math.PI / 2 - 0.16) + (Math.random() - 0.5) * 0.15;
+      branch(cx, cy, ang, R * (0.45 + Math.random() * 0.35), 2.6, 0);
+    }
+  }
+  // langs de randen: waas en kristallen die naar het midden groeien
+  for (const [x0, y0, x1, y1, ang] of [[0, 0, W, 0, Math.PI / 2], [0, H, W, H, -Math.PI / 2], [0, 0, 0, H, 0], [W, 0, W, H, Math.PI]]) {
+    const len = x0 === x1 ? W : H;
+    const g = o.createLinearGradient(x0 === x1 ? x0 : 0, y0 === y1 ? y0 : 0, x0 === x1 ? (x0 ? W - len * 0.3 : len * 0.3) : 0, y0 === y1 ? (y0 ? H - len * 0.3 : len * 0.3) : 0);
+    g.addColorStop(0, 'rgba(225, 238, 255, .22)'); g.addColorStop(1, 'rgba(225, 238, 255, 0)');
+    o.fillStyle = g; o.fillRect(0, 0, W, H);
+    const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / (R * 0.32));
+    for (let k = 1; k < n; k++) {
+      const t = (k + (Math.random() - 0.5) * 0.6) / n;
+      branch(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, ang + (Math.random() - 0.5) * 0.7, R * (0.22 + Math.random() * 0.3), 2.2, 0);
+    }
+  }
+  // gloed: één keer over alle lijntjes samen
+  o.setTransform(1, 0, 0, 1, 0, 0);
+  o.shadowColor = 'rgba(190, 220, 255, .8)'; o.shadowBlur = 4;
+  o.drawImage(lines, 0, 0);
+  o.shadowBlur = 0;
+  frostCache = { key, canvas: out };
+  return out;
+}
+
+/** IJsbloemen alvast tekenen als er rust is (wachtruimte, uitleg, tussenstand), zodat een meerkeuzevraag meteen verschijnt. */
+function warmFrost() {
+  const g = state.game;
+  if (!g || (g.status === 'question' && g.current_question_id)) return;  // niet midden in een vraag
+  const st = document.querySelector('.stage');
+  if (st?.clientWidth && st.clientHeight) safeFx(() => frostArt(st.clientWidth, st.clientHeight));
 }
 
 /** Gouden fonkelingen (lensflitsen) rond een element, gespreid over een paar seconden. */
