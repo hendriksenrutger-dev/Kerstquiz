@@ -686,7 +686,10 @@ export function brandTitle(extraClass = '', text = QUIZ_NAME) {
 
 /** Fijne gouden sierlijn met een sterretje. */
 export function ornament() {
-  return h('div', { class: 'ornament', 'aria-hidden': 'true' }, h('span'), h('b', { class: 'orn-star' }, '✦'), h('span'));
+  // Zelf getekend sterretje (i.p.v. het teken ✦): staat op elk apparaat precies in het midden, ook als het twinkelt
+  const star = h('b', { class: 'orn-star' });
+  star.innerHTML = '<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-10C.8-3.2 3.2-.8 10 0 3.2.8.8 3.2 0 10-.8 3.2-3.2.8-10 0-3.2-.8-.8-3.2 0-10Z"/></svg>';
+  return h('div', { class: 'ornament', 'aria-hidden': 'true' }, h('span'), star, h('span'));
 }
 
 // ---------- Speler die de tv zelf start en stopt (muziek bij vraag en antwoord) ----------
