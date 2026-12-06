@@ -1162,7 +1162,7 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 }
 @keyframes gold-shine { from { background-position: 130% 0; } to { background-position: -30% 0; } }
 @keyframes gold-glow { from { box-shadow: 0 0 0 rgba(255, 205, 110, 0); } to { box-shadow: 0 0 34px rgba(255, 205, 110, .55); } }
-/* "Wie is dit?"-foto's vaag in de sneeuwbol: rond, zachte rand, faden in en uit */
+/* "Wie is dit?"-foto's vaag in de sneeuwbol: rond, zachte rand, faden in en uit (zonder te krimpen: dat leek alsof de bol verschoof) */
 .globe-photos {
   position: absolute; z-index: 0; pointer-events: none; border-radius: 50%; overflow: hidden;
   -webkit-mask-image: radial-gradient(circle, #000 45%, transparent 70%); mask-image: radial-gradient(circle, #000 45%, transparent 70%);
@@ -1173,9 +1173,9 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
   opacity: 0; animation: globe-photo 8s ease-in-out forwards;
 }
 @keyframes globe-photo {
-  0% { opacity: 0; transform: scale(1.06); }
+  0% { opacity: 0; }
   30%, 62% { opacity: .3; }
-  100% { opacity: 0; transform: scale(1); }
+  100% { opacity: 0; }
 }
 /* Geheim in de kerstbol: lang vasthouden → tekst weg, beeld schudt, sneeuwstorm in de bol, foto verschijnt */
 .globe-egg {
