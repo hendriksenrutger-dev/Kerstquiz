@@ -642,7 +642,7 @@ function musicDebug() {
 // ---------- Versie (altijd de nieuwste versie laden) ----------
 
 // Bij elke nieuwe versie ophogen, samen met version.txt en de ?v=… in index.html en de imports.
-export const APP_VERSION = '132';
+export const APP_VERSION = '133';
 
 /**
  * GitHub Pages en Safari bewaren bestanden een tijd in de cache. Is er een nieuwere
@@ -686,7 +686,7 @@ export function brandTitle(extraClass = '', text = QUIZ_NAME) {
 
 /** Fijne gouden sierlijn met een sterretje. */
 export function ornament() {
-  return h('div', { class: 'ornament', 'aria-hidden': 'true' }, h('span'), '✦', h('span'));
+  return h('div', { class: 'ornament', 'aria-hidden': 'true' }, h('span'), h('b', { class: 'orn-star' }, '✦'), h('span'));
 }
 
 // ---------- Speler die de tv zelf start en stopt (muziek bij vraag en antwoord) ----------

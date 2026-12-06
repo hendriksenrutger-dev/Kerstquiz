@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=132';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=132';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=132';
+} from './common.js?v=133';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=133';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=133';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=132';
+} from './scoring.js?v=133';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -761,10 +761,19 @@ function titleSnow() {
     stage.classList.add('title-snowing');  // fonkelingen even uit zolang de letters weg zijn
     // foto in de sneeuwbol, op zijn helderst als de titel helemaal weg is
     setTimeout(() => stage.querySelector('.globe-photos')?.dispatchEvent(new Event('show-photo')), 3400);
-    runTitleSnow(c, stage, targets).then(() => { stage.classList.remove('title-snowing'); later(); });
+    runTitleSnow(c, stage, targets).then(() => { stage.classList.remove('title-snowing'); twinkleOrnament(stage); later(); });
   };
   go();
   return c;
+}
+
+/** Het gouden sterretje tussen de twee lijnen onder de titel twinkelt één keer, als de letters na een windvlaag weer terug zijn. */
+function twinkleOrnament(stage) {
+  const star = stage.querySelector('.welcome-brand .orn-star') || stage.querySelector('.orn-star');
+  if (!star) return;
+  star.classList.remove('twinkle'); void star.offsetWidth;
+  star.classList.add('twinkle');
+  star.addEventListener('animationend', () => star.classList.remove('twinkle'), { once: true });
 }
 
 /** Windvlaag, in de browser gemaakt: ruis die aanzwelt en wegsterft, met een gierende fluittoon en laag gerommel; waait in stereo mee met de sneeuw. */
@@ -1635,7 +1644,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=132';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=133';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
