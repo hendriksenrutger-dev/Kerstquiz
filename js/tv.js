@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=127';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=127';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=127';
+} from './common.js?v=128';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=128';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=128';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=127';
+} from './scoring.js?v=128';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -186,6 +186,8 @@ async function openGame(game) {
     (payload) => {
       if (payload.table === 'remote_commands') { handleRemote(payload.new); return; }
       if (payload.table === 'games' && payload.new?.id) {
+        timing.heard(payload.new);
+        if (state.switching) return;  // de tv wisselt al; het opslaan zet straks de echte stand
         const changedScreen = screenKey(payload.new) !== screenKey(state.game);
         state.game = payload.new;
         if (changedScreen) { loadAnswered().then(render); return; }
@@ -290,6 +292,18 @@ async function goTo(status, index) {
   if (clip) playClip(clip.path, clip.reverse); else stopClip();
   state.answerShownFor = null;  // onthul-effect van de antwoordfoto opnieuw laten beginnen
   state.busy = true;
+  const before = state.game;
+  timing.tap(q.id);
+  // Vraagronde: de tv toont de nieuwe vraag meteen bij de tik, en wacht niet tot het opslaan klaar is
+  // (anders zien de telefoons hem soms eerder). De klok loopt vanaf nu; het opslaan zet straks de exacte starttijd.
+  if (status === 'question') {
+    const cached = !vpath && q.photo_path ? photoCache.get(q.photo_path)?.url : null;
+    state.switching = true;
+    state.game = { ...before, status, current_question_id: q.id, question_started_at: new Date(serverNow()).toISOString(), photo_url: cached || null };
+    state.answered = 0;
+    render();
+    timing.shown(q.id);
+  }
   try {
     // In de antwoordenronde: de foto bij het antwoord, als die er is.
     let path = q.photo_path;
@@ -297,11 +311,7 @@ async function goTo(status, index) {
       const { data: k } = await sb.from('question_answers').select('answer_photo_path').eq('question_id', q.id).maybeSingle();
       if (k?.answer_photo_path) path = k.answer_photo_path;
     }
-    let photoUrl = null;
-    if (path) {
-      const { data } = await sb.storage.from('fotos').createSignedUrl(path, SIGNED_URL_SECONDS);
-      photoUrl = data?.signedUrl || null;
-    }
+    const photoUrl = path ? await signedPhoto(path) : null;
     // Filmpje: tijdelijke link voor de telefoons (vóór de vraag start)
     const videoUrl = vpath ? await videoUrlFor(vpath) : null;
     if ((videoUrl || null) !== (state.game.video_url || null)) {
@@ -313,11 +323,55 @@ async function goTo(status, index) {
       const url = await scareUrlFor(q);
       if (url && url !== state.game.scare_url) await sb.from('games').update({ scare_url: url }).eq('id', state.game.id);
     }
-    await setState(status, q.id, photoUrl);
+    const ok = await setState(status, q.id, photoUrl);
+    if (!ok && state.switching) { state.game = before; state.switching = false; render(); }  // opslaan mislukt: terug
   } finally {
+    state.switching = false;
     state.busy = false;
   }
 }
+
+/** Tijdelijke fotolinks onthouden, zodat de tv bij de tik meteen dezelfde foto kan tonen. */
+const photoCache = new Map();  // pad → { url, at }
+async function signedPhoto(path) {
+  const c = photoCache.get(path);
+  if (c?.url && Date.now() - c.at < (SIGNED_URL_SECONDS - 600) * 1000) return c.url;
+  const { data } = await sb.storage.from('fotos').createSignedUrl(path, SIGNED_URL_SECONDS);
+  const url = data?.signedUrl || null;
+  if (url) {
+    photoCache.set(path, { url, at: Date.now() });
+    const img = new Image(); img.src = url; img.decode?.().catch(() => {});  // alvast downloaden
+  }
+  return url;
+}
+/** Foto van de volgende vraag alvast klaarzetten. */
+function prefetchNextPhoto() {
+  const g = state.game;
+  if (!g || !['lobby', 'question', 'tussenstand'].includes(g.status)) return;
+  const q = state.questions[currentIndex() + 1];
+  if (q?.photo_path && !q.video_path) signedPhoto(q.photo_path).catch(() => {});
+}
+
+/**
+ * Meting (alleen met ?debug=1): hoe snel de tv na de tik wisselt, hoe lang het opslaan duurt,
+ * en wanneer de wissel via internet binnenkomt (ongeveer het moment waarop de telefoons wisselen).
+ */
+const timing = (() => {
+  const on = /[?&]debug=1/.test(location.hash) || /[?&]debug=1/.test(location.search);
+  let cur = null, box = null;
+  const ms = (v) => (v == null ? '…' : `${(v / 1000).toFixed(1)} s`);
+  const show = () => {
+    if (!on || !cur) return;
+    if (!box || !box.isConnected) { box = h('div', { class: 'timing-debug' }); document.body.append(box); }
+    box.textContent = `tik → tv ${ms(cur.shown)} · opgeslagen na ${ms(cur.saved)} · telefoons ≈ ${ms(cur.heard)}`;
+  };
+  return {
+    tap(id) { if (on) { cur = { id, t: performance.now(), shown: null, saved: null, heard: null }; show(); } },
+    shown(id) { if (cur?.id === id && cur.shown == null) { cur.shown = performance.now() - cur.t; show(); } },
+    saved(id) { if (cur?.id === id && cur.saved == null) { cur.saved = performance.now() - cur.t; show(); } },
+    heard(g) { if (cur?.id === g?.current_question_id && cur.heard == null && g.question_started_at) { cur.heard = performance.now() - cur.t; show(); } },
+  };
+})();
 const goToQuestion = (index) => goTo('question', index);
 
 /** Tijdelijke link naar het schrikbeeld van een vraag (onthouden). */
@@ -337,14 +391,17 @@ async function setState(status, questionId = null, photoUrl = null) {
   const { data, error } = await sb.rpc('set_game_state', {
     p_game_id: state.game.id, p_status: status, p_question_id: questionId, p_photo_url: photoUrl,
   });
-  if (error) { toast(errorText(error)); return; }
+  if (error) { toast(errorText(error)); return false; }
   state.game = data;
+  timing.saved(questionId);
+  timing.shown(questionId);
   // Meteen het nieuwe scherm tonen (de telefoons zijn het ook al); het aantal antwoorden komt er direct achteraan.
   state.answered = 0;
   render();
   loadAnswered().then(updateCounts).catch(() => {});
   // spelers/filmpjes van het vorige scherm meteen weghalen (niet wachten op de controle elke seconde)
   requestAnimationFrame(() => { placeDeck(); placeVideos(); });
+  return true;
 }
 
 // Volgorde: wachtruimte → vragen → "De antwoorden" → antwoorden → einde.
@@ -451,6 +508,7 @@ function render() {
   else if (g.status === 'answers' && !g.current_question_id) bgMusic(state.music?.pause || null);  // pauze: "De antwoorden"
   else if (g.status !== 'final') bgMusic(null); // bij de eindstand beslist renderScoreboard
   setTimeout(syncPlayers, 1500);  // na de wissel: volgende spelers laden, oude opruimen
+  setTimeout(prefetchNextPhoto, 1000);
   if (g.status === 'lobby') return renderLobby();
   if (g.status !== 'answers') state.reveal = null; // bij terugkomen opnieuw laden
   if (g.status === 'question') return g.current_question_id ? renderQuestion() : renderRules();
@@ -1438,7 +1496,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=127';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=128';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
