@@ -231,6 +231,9 @@ body.tv { background: #000; overflow: hidden; }
 }
 .screen-hero .title { font-size: max(48px, 6cqw); }
 .screen-hero .lead { font-size: max(22px, 1.9cqw); }
+/* meting bij ?debug=1 */
+.timing-debug { position: fixed; left: 8px; bottom: 8px; z-index: 9999; padding: 4px 10px; border-radius: 6px;
+  background: rgba(0, 0, 0, .75); color: #ffe9a8; font: 600 14px/1.3 system-ui, sans-serif; pointer-events: none; }
 /* foto op het pauzescherm "De antwoorden": als een foto met witte rand, iets scheef */
 .pause-photo { align-self: flex-start; padding: .7cqw; background: #fbf8f1; border-radius: 4px; rotate: -2deg;
   box-shadow: 0 1.2cqw 3cqw rgba(0, 0, 0, .45); animation: pause-photo-in .7s ease-out both; }
