@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=134';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=134';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=134';
+} from './common.js?v=136';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=136';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=136';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=134';
+} from './scoring.js?v=136';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -227,6 +227,8 @@ function handleRemote(cmd) {
     eggRemote?.();   // geheim in de kerstbol starten (of stoppen als het al loopt), alleen op het welkomstscherm
   } else if (cmd.action === 'replay') {
     document.querySelector('#app .intro-again')?.click();  // intro of geluidsfragment nog een keer
+  } else if (cmd.action === 'home') {
+    showBorrelScreen();
   }
 }
 
@@ -545,10 +547,27 @@ function renderEndFilm() {
     )));
 }
 
+/**
+ * Afstandsbediening → terug naar het eerste scherm ("B&S Kerstborrel"), ook tijdens of na de quiz.
+ * Het spel zelf verandert niet: met ▶ (of een tik) gaat de tv terug naar waar hij was.
+ */
+function showBorrelScreen() {
+  if (document.querySelector('.welcome-tap') && state.welcome === 'borrel') return;
+  if (state.countdown) stopCountdown();
+  stopMedia(); stopVideos(); stopClip();
+  state.welcome = 'borrel';
+  bgMusic(state.music?.start);
+  const p = musicPlayer(state.music?.start);
+  if (p && !p.isPlaying()) p.play();
+  renderWelcome();
+}
+
 /** Welkomstscherm: alleen de naam, de sfeerfoto en de muziek. Tik ergens → wachtruimte met QR-code. */
 function renderWelcome() {
   const borrel = state.welcome === 'borrel';
   const go = () => {
+    // Tijdens of na de quiz (via de afstandsbediening hierheen): terug naar waar de tv was
+    if (state.game && state.game.status !== 'lobby') { state.welcome = false; reportScreen(null); return render(); }
     if (state.welcome === 'borrel') { state.welcome = 'quiz'; return renderWelcome(); }  // tweede welkomstscherm
     state.welcome = false;
     // Muziek laten doorlopen; alleen starten als er (nog) niets speelt
@@ -1644,7 +1663,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=134';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=136';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -1737,6 +1756,9 @@ function heartbeat(n) {
 
 function renderRules() {
   if (state.countdown) return renderCountdown();
+  // Aftelmuziek: een Spotify-speler die lang heeft stilgestaan (tv lang op het welkomstscherm) start traag,
+  // waardoor het getal bleef staan. Tijdens de uitleg vers laden, dan staat hij klaar bij de tik op ▶.
+  setTimeout(() => musicPlayer(state.music?.countdown)?.refreshIfOld(3 * 60 * 1000), 300);
   const qs = state.questions;
   const has = (fn) => qs.some(fn);
   const tiles = [

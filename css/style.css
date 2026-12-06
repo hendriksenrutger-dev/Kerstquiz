@@ -1515,6 +1515,7 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
   font: 700 22px var(--sans); padding: 14px; cursor: pointer; touch-action: manipulation;
 }
 .remote-again[hidden] { display: none; }
+.remote-home { font-size: 20px; }
 .remote-egg { border-color: #9fc4ff; background: rgba(120, 170, 255, .14); color: #dbe8ff; font-size: 24px; padding: 20px 14px; }
 /* Afstandsbediening: ingezonden antwoorden beoordelen */
 .rj[hidden] { display: none; }
