@@ -1486,6 +1486,8 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 .remote-head { display: flex; justify-content: space-between; align-items: center; }
 .remote-status { margin: 0; text-align: center; font-family: var(--serif); font-weight: 700; font-size: 26px; color: var(--gold-light); }
 .remote-buttons { flex: 1; display: grid; grid-template-rows: 2fr 1fr; gap: 14px; min-height: 340px; }
+/* staan de ingezonden antwoorden eronder, dan de knoppen wat lager, zodat de antwoorden ook in beeld zijn */
+.remote:has(.rj:not([hidden])) .remote-buttons { flex: none; min-height: 0; height: 210px; }
 .remote-btn {
   border: 0; border-radius: 24px; font-size: 64px; font-weight: 700; cursor: pointer;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;

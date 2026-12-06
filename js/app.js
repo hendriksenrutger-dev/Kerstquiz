@@ -1,9 +1,9 @@
 // Router: #tv, #speler (standaard) en #beheer.
-import { h, mount, parseHash, checkVersion } from './common.js?v=131';
-import { startTv } from './tv.js?v=131';
-import { startSpeler } from './speler.js?v=131';
-import { startBeheer } from './beheer.js?v=131';
-import { startRemote } from './afstand.js?v=131';
+import { h, mount, parseHash, checkVersion } from './common.js?v=132';
+import { startTv } from './tv.js?v=132';
+import { startSpeler } from './speler.js?v=132';
+import { startBeheer } from './beheer.js?v=132';
+import { startRemote } from './afstand.js?v=132';
 
 function start() {
   const { view, params } = parseHash();
