@@ -1,8 +1,8 @@
 // Afstandsbediening (#afstand): de telefoon van de quizmaster bedient de tv (tablet).
 // Ingelogd als beheerder. Een tik zet "volgende" of "vorige" in remote_commands;
 // de tv ziet dat direct en tikt zelf op zijn ▶- of ◀-knop.
-import { sb, h, mount, toast, loginForm, errorText, fetchQuestions, liveSync } from './common.js?v=131';
-import { judgeOpen } from './scoring.js?v=131';
+import { sb, h, mount, toast, loginForm, errorText, fetchQuestions, liveSync } from './common.js?v=133';
+import { judgeOpen } from './scoring.js?v=133';
 
 const state = { game: null, questions: [], stop: null, judge: null };
 
@@ -119,8 +119,8 @@ function render() {
     h('p', { class: 'remote-status', id: 'remote-status' }, statusText()),
     again,
     egg,
-    judge,
     h('div', { class: 'remote-buttons' }, nxt, prev),
+    judge,  // ingezonden antwoorden onder de knoppen
     h('p', { class: 'muted small center' }, '▶ doet hetzelfde als de gouden knop op de tablet, ◀ hetzelfde als "Vorige". Op het startscherm start 🔮 het geheim in de kerstbol (nog een keer tikken = stoppen).'),
   ));
   state.judge = null;
