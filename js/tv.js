@@ -4,12 +4,12 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=136';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=136';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=136';
+} from './common.js?v=137';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=137';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=137';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=136';
+} from './scoring.js?v=137';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -224,7 +224,10 @@ function handleRemote(cmd) {
   } else if (cmd.action === 'judged') {
     reloadOverrides();
   } else if (cmd.action === 'egg') {
-    eggRemote?.();   // geheim in de kerstbol starten (of stoppen als het al loopt), alleen op het welkomstscherm
+    // Geheim in de kerstbol: start pas na 5 s (telefoon kan weg, dan lijkt het magie). Loopt het al, of wacht het nog: meteen stoppen.
+    if (eggDelay) { clearTimeout(eggDelay); eggDelay = null; return; }
+    if (eggRemote?.running?.()) return eggRemote();
+    eggDelay = setTimeout(() => { eggDelay = null; eggRemote?.(); }, EGG_DELAY_MS);
   } else if (cmd.action === 'replay') {
     document.querySelector('#app .intro-again')?.click();  // intro of geluidsfragment nog een keer
   } else if (cmd.action === 'home') {
@@ -1283,6 +1286,8 @@ function eggFrom(st) {
 
 const EGG_HOLD_MS = 1000;
 let eggRemote = null;   // starten/stoppen vanaf de afstandsbediening (alleen zolang het welkomstscherm er staat)
+let eggDelay = null;    // afstandsbediening: het geheim start pas na een paar seconden
+const EGG_DELAY_MS = 5000;
 
 /** Laat de afstandsbediening weten welk welkomstscherm de tv toont (null = geen); alleen na 028. */
 function reportScreen(v) {
@@ -1390,6 +1395,7 @@ function globeEgg() {
   };
   window.addEventListener('resize', () => { if (box.isConnected) place(); });
   eggRemote = () => { if (!box.isConnected) return; if (running) running.stop(); else start(); };
+  eggRemote.running = () => Boolean(running) && box.isConnected;
   return { el: box, attach, consume };
 }
 
@@ -1663,7 +1669,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=136';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=137';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
