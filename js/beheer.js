@@ -2,9 +2,9 @@
 // spelinstellingen en een spel starten. Licht thema; werkt op iPad en iPhone.
 import {
   sb, h, mount, toast, LETTERS, errorText, loginForm, parseSpotify, cleanSpotifyLink, spotifyPlayer, SCARE_SECONDS,
-} from './common.js?v=136';
-import { parseNumber, formatNumber } from './scoring.js?v=136';
-import { addTestPlayers } from './proef.js?v=136';
+} from './common.js?v=137';
+import { parseNumber, formatNumber } from './scoring.js?v=137';
+import { addTestPlayers } from './proef.js?v=137';
 
 const TREE_CATEGORY = 'Van wie is deze kerstboom?';
 const WHO_CATEGORY = 'Wie is dit?';
