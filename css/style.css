@@ -1121,6 +1121,8 @@ body.pv-with-phone .stage { width: min(calc(100vw - 340px), calc((100dvh - 64px)
 .lobby-brand { position: absolute; top: 5cqh; left: 0; right: 0; z-index: 2; display: flex; justify-content: center; pointer-events: none; }
 .lobby-brand .brand-lobby { align-items: center; text-align: center; }
 .lobby-brand .brand-lobby .brand-script { font-size: max(80px, 11cqw); }
+/* "B&S- en Kerstquiz": langer, dus kleiner zodat het op één regel past */
+.lobby-brand .brand-lobby-long .brand-script { font-size: max(52px, 6.3cqw); white-space: nowrap; }
 .screen-hero .lobby { padding-top: 22cqh; }
 /* Muziek bij start en einde: speelt door, maar zonder speler in beeld (bijna onzichtbaar achter het beeld) */
 .bg-music.bg-music-on {
