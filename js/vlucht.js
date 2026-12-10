@@ -47,7 +47,8 @@ export function flightRoute(options) {
   const stops = [];
   for (const text of options || []) {
     const ll = lookup(text);
-    if (!ll) continue;
+    // Eén onbekende plaats: geen kaart, dan toont de tv gewoon de antwoorden (anders kan het goede antwoord ontbreken)
+    if (!ll) return null;
     const p = { name: String(text).replace(/\s*\(.*?\)\s*/g, ' ').trim(), full: String(text).trim(), lat: ll[0], lon: ll[1] };
     p.km = km(HOME, p);
     stops.push(p);
