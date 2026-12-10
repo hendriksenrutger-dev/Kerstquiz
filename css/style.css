@@ -1588,3 +1588,30 @@ body:has(.kb-page) { background: #f3f4f7; }
 .kb-btns { padding: 18px 20px 30px; }
 .kb-btn { width: 100%; height: 48px; border-radius: 12px; border: 0; font-size: 16px; font-weight: 600; background: #0b6b47; color: #fff; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .kb-notif { transition: none; } }
+
+/* Vlucht over de kaart bij het antwoord (antwoorden zijn plaatsen) */
+.flight-box { flex: 0 0 64%; }
+.question.reveal-meerkeuze.has-flight .flight-box { flex-basis: 60%; }
+.question.has-flight .option-text { overflow-wrap: normal; word-break: normal; hyphens: none; }
+.flight-svg { width: 100%; height: auto; max-height: 100%; border: 4px solid var(--gold); border-radius: var(--radius); background: #0a1f16; overflow: hidden; }
+.fl-sea { fill: #0b2a3a; }
+.fl-land { fill: #2f5a45; }
+.fl-coast { fill: none; stroke: rgba(216, 184, 106, .55); stroke-width: .7; }
+.fl-leg { fill: none; stroke: #fff3c4; stroke-width: 2.6; stroke-dasharray: 2 7; stroke-linecap: round; }
+.fl-pin { opacity: 0; transform-box: fill-box; }
+.fl-pin.on { opacity: 1; transition: opacity .3s ease; }
+.fl-dot { fill: #e8283c; stroke: #fff; stroke-width: 2.5; }
+.fl-pin.is-home .fl-dot { fill: #f1c75b; }
+.fl-pin.is-far .fl-dot { fill: #f1c75b; }
+.fl-pulse { fill: none; stroke: #f1c75b; stroke-width: 3; opacity: 0; }
+.fl-pin.is-far.on .fl-pulse { animation: fl-pulse 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes fl-pulse { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(4); } }
+.fl-label { opacity: 0; }
+.fl-label.on { opacity: 1; transition: opacity .4s ease; }
+.fl-label text { paint-order: stroke; stroke: rgba(5, 20, 14, .85); stroke-width: 5px; stroke-linejoin: round; font-family: var(--sans); }
+.fl-name { fill: #fff; font-size: 24px; font-weight: 700; }
+.fl-km { fill: #f1c75b; font-size: 22px; font-weight: 700; }
+.fl-label.is-far .fl-name { font-size: 29px; }
+.fl-label.is-far .fl-km { font-size: 27px; }
+.fl-plane { opacity: 0; fill: #fff; stroke: rgba(5, 20, 14, .7); stroke-width: 1; }
+.fl-plane.on { opacity: 1; }
