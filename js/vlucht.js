@@ -1,7 +1,7 @@
 // Vluchtkaart bij het antwoord (Beheer → Bij het antwoord → "Vlucht over de kaart"):
 // de antwoorden zijn plaatsen; een vliegtuigje vliegt vanaf Den Haag met een stippellijn langs alle plaatsen,
 // van dichtbij naar ver weg, en bij elke plaats verschijnt de afstand tot Den Haag. De verste plaats licht op.
-import { MAP, LAND, COAST } from './kaart.js?v=139';
+import { MAP, LAND, COAST } from './kaart.js?v=140';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const HOME = { name: 'Den Haag', lat: 52.08, lon: 4.30 };
@@ -45,11 +45,11 @@ const fmtKm = (n) => `${Math.round(n / 100) * 100 < 1000 ? Math.round(n) : (Math
 /** De route: Den Haag en daarna de antwoorden die een bekende plaats zijn, van dichtbij naar ver. Null als er te weinig zijn. */
 export function flightRoute(options) {
   const stops = [];
-  for (const text of options || []) {
+  for (const [idx, text] of (options || []).entries()) {
     const ll = lookup(text);
     // Eén onbekende plaats: geen kaart, dan toont de tv gewoon de antwoorden (anders kan het goede antwoord ontbreken)
     if (!ll) return null;
-    const p = { name: String(text).replace(/\s*\(.*?\)\s*/g, ' ').trim(), full: String(text).trim(), lat: ll[0], lon: ll[1] };
+    const p = { idx, name: String(text).replace(/\s*\(.*?\)\s*/g, ' ').trim(), full: String(text).trim(), lat: ll[0], lon: ll[1] };
     p.km = km(HOME, p);
     stops.push(p);
   }
@@ -62,9 +62,13 @@ export function flightRoute(options) {
 
 const el = (tag, attrs = {}) => { const e = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
 
-/** Kaart met de vlucht; begint te vliegen zodra hij in beeld komt. Geeft een element terug (of null). */
-export function flightMap(options) {
-  const route = flightRoute(options);
+/**
+ * Kaart met de vlucht; begint te vliegen zodra hij in beeld komt. Geeft een element terug (of null).
+ * places: de plaatsen (in de volgorde van de antwoorden). who: optioneel { name, idx }: bij aankomst
+ * op plaats nummer idx komt die naam groot in beeld (de antwoorden zijn dan namen, de plaatsen staan bij het antwoord).
+ */
+export function flightMap(places, who = null) {
+  const route = flightRoute(places);
   if (!route) return null;
   const svg = el('svg', { viewBox: `0 0 ${MAP.w} ${MAP.h}`, class: 'flight-svg', 'aria-hidden': 'true' });
   svg.append(el('rect', { x: -20, y: -20, width: MAP.w + 40, height: MAP.h + 40, class: 'fl-sea' }));
@@ -107,6 +111,17 @@ export function flightMap(options) {
   const box = document.createElement('div');
   box.className = 'photo flight-box';
   box.append(svg);
+  // naam van de goede persoon: groot in beeld bij aankomst op zijn of haar plaats
+  const whoStop = who?.name ? route.findIndex((r) => r.idx === who.idx) : -1;
+  let whoEl = null;
+  if (whoStop > 0) {
+    whoEl = document.createElement('div');
+    whoEl.className = 'fl-who';
+    const n = document.createElement('span'); n.className = 'fl-who-name'; n.textContent = who.name;
+    const w = document.createElement('span'); w.className = 'fl-who-where'; w.textContent = `${route[whoStop].name} · ${fmtKm(route[whoStop].km)}`;
+    whoEl.append(n, w);
+    box.append(whoEl);
+  }
 
   const at = (L, t) => {
     const u = 1 - t;
@@ -118,7 +133,7 @@ export function flightMap(options) {
     const e = at(L, t);
     return `M${L.p0[0].toFixed(1)} ${L.p0[1].toFixed(1)}Q${q[0].toFixed(1)} ${q[1].toFixed(1)} ${e[0].toFixed(1)} ${e[1].toFixed(1)}`;
   };
-  const show = (i) => { pins[i].g.classList.add('on'); pins[i].lab.classList.add('on'); };
+  const show = (i) => { pins[i].g.classList.add('on'); pins[i].lab.classList.add('on'); if (i === whoStop) whoEl?.classList.add('on'); };
   const START = 0.9, PAUSE = 0.8;
   const timeline = []; let t = START;
   for (const L of legs) { timeline.push({ L, from: t, to: t + L.dur }); t += L.dur + PAUSE; }
