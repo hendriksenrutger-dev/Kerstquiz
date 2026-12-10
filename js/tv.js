@@ -4,12 +4,13 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=138';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=138';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=138';
+} from './common.js?v=139';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=139';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=139';
+import { flightMap } from './vlucht.js?v=139';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=138';
+} from './scoring.js?v=139';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -1670,7 +1671,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=138';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=139';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -2324,7 +2325,12 @@ async function renderReveal() {
       order.length ? order.join(' · ') : 'niemand had het goed')];
   }
   const mediaLink = r.key?.answer_media_url || null;  // alleen het nummer dat bij het antwoord is ingevuld
-  const view = h('div', { class: `question reveal reveal-${q.kind} ${photo || vpath ? 'has-photo' : q.kind === 'open' ? 'reveal-center' : ''} ${photoOnly ? 'photo-only' : ''}` },
+  // Vlucht over de kaart (antwoorden zijn plaatsen): alleen de kaart, zonder de antwoorden ernaast;
+  // bij een fout gewoon de antwoorden zonder kaart
+  const flight = r.key?.answer_reveal_effect === 'vlucht' && q.kind === 'meerkeuze' && !vpath ? safeFx(() => flightMap(q.options), null) : null;
+  if (flight && Array.isArray(body)) body[0] = null;
+  else if (flight) body = null;
+  const view = h('div', { class: `question reveal reveal-${q.kind} ${flight ? 'has-flight' : photo || vpath ? 'has-photo' : q.kind === 'open' ? 'reveal-center' : ''} ${photoOnly ? 'photo-only' : ''}` },
     h('header', { class: 'q-head' },
       h('div', { class: 'q-meta' },
         h('span', { class: 'muted q-count' }, `Antwoord ${i + 1} van ${state.questions.length}`),
@@ -2334,7 +2340,7 @@ async function renderReveal() {
       ),
     ),
     h('div', { class: 'q-body' },
-      photo && answerPhotoBox(q, r.key, photo),
+      flight || (photo && answerPhotoBox(q, r.key, photo)),
       vpath && videoSlot(vpath),
       h('div', { class: 'q-main' },
         h('h2', { class: 'q-text q-text-small' }, q.text),

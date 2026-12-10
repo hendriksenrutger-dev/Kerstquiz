@@ -2,9 +2,9 @@
 // spelinstellingen en een spel starten. Licht thema; werkt op iPad en iPhone.
 import {
   sb, h, mount, toast, LETTERS, errorText, loginForm, parseSpotify, cleanSpotifyLink, spotifyPlayer, SCARE_SECONDS,
-} from './common.js?v=138';
-import { parseNumber, formatNumber } from './scoring.js?v=138';
-import { addTestPlayers } from './proef.js?v=138';
+} from './common.js?v=139';
+import { parseNumber, formatNumber } from './scoring.js?v=139';
+import { addTestPlayers } from './proef.js?v=139';
 
 const TREE_CATEGORY = 'Van wie is deze kerstboom?';
 const WHO_CATEGORY = 'Wie is dit?';
@@ -22,6 +22,8 @@ const REVEAL_EFFECTS = [
   { value: 'inzoomen', label: 'Langzaam uitzoomen (begint heel dichtbij)' },
   { value: 'puzzel', label: 'Puzzelstukjes die één voor één wegvallen' },
 ];
+/** Bij het antwoord ook: vlucht over de kaart (de antwoorden zijn plaatsen; 033). */
+const ANSWER_EFFECTS = [...REVEAL_EFFECTS, { value: 'vlucht', label: 'Vlucht over de kaart (antwoorden zijn plaatsen)' }];
 /** "1:05", "1.05", "1,05", "1 05" of "65" → 65 seconden; leeg → null; ongeldig → false.
  *  (Het cijfertoetsenbord op Android heeft geen dubbele punt, wel een punt en komma.) */
 function parseTime(v) {
@@ -927,7 +929,7 @@ function renderEdit(q, { scareOnly: newScare = false, back = null } = {}) {
   const photo = photoPicker(q?.photo_path ? state.thumbs.get(q.photo_path) : null);
   const answerPhoto = photoPicker(ans?.answer_photo_path ? state.thumbs.get(ans.answer_photo_path) : null);
   const hideText = h('input', { type: 'checkbox', checked: Boolean(ans?.hide_answer_text) });
-  const answerFx = h('select', { class: 'b-select' }, REVEAL_EFFECTS.map((r) => h('option', { value: r.value, selected: (ans?.answer_reveal_effect || '') === r.value }, r.label)));
+  const answerFx = h('select', { class: 'b-select' }, ANSWER_EFFECTS.map((r) => h('option', { value: r.value, selected: (ans?.answer_reveal_effect || '') === r.value }, r.label)));
   const scarePhoto = photoPicker(q?.scare_path ? state.thumbs.get(q.scare_path) : null);
   const video = videoPicker(q?.video_path ? state.thumbs.get(q.video_path) : null, '🎬 Filmpje bij de vraag (optioneel)');
   const answerVideo = videoPicker(ans?.answer_video_path ? state.thumbs.get(ans.answer_video_path) : null, '🎬 Filmpje bij het antwoord (optioneel)');
@@ -1122,7 +1124,7 @@ function renderEdit(q, { scareOnly: newScare = false, back = null } = {}) {
         answerPhoto.el),
       h('label', { class: 'check' }, hideText, 'Alleen de foto of het filmpje tonen, zonder antwoordtekst'),
       h('label', {}, 'Antwoordfoto onthullen', answerFx,
-        h('span', { class: 'hint' }, 'De antwoordfoto wordt in 8 seconden langzaam zichtbaar zodra het antwoord op de tv komt.')),
+        h('span', { class: 'hint' }, 'De antwoordfoto wordt in 8 seconden langzaam zichtbaar zodra het antwoord op de tv komt. "Vlucht over de kaart": een vliegtuigje vliegt vanaf Den Haag langs de antwoordplaatsen, met de afstand in km.')),
       answerVideo.el,
       h('label', {}, '🔉 Antwoordfilmpje uitfaden bij (minuten:seconden)', answerVideoEnd, h('span', { class: 'hint' }, 'Bijvoorbeeld 0.45 of 0:45 (of alleen seconden: 45). Het filmpje wordt de laatste 3 seconden zachter en donkerder en stopt op dit moment. Leeg = tot het einde.')),
       h('div', { class: 'stack-tight b-subblock' },
