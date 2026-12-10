@@ -1590,10 +1590,11 @@ body:has(.kb-page) { background: #f3f4f7; }
 @media (prefers-reduced-motion: reduce) { .kb-notif { transition: none; } }
 
 /* Vlucht over de kaart bij het antwoord (antwoorden zijn plaatsen) */
-.flight-box { flex: 0 0 64%; }
-.question.reveal-meerkeuze.has-flight .flight-box { flex-basis: 60%; }
-.question.has-flight .option-text { overflow-wrap: normal; word-break: normal; hyphens: none; }
-.flight-svg { width: 100%; height: auto; max-height: 100%; border: 4px solid var(--gold); border-radius: var(--radius); background: #0a1f16; overflow: hidden; }
+/* Alleen de kaart: vraag erboven, kaart over de hele breedte eronder (geen antwoorden ernaast) */
+.question.has-flight .q-body { flex-direction: column; align-items: center; gap: 1.2cqh; }
+.question.has-flight .q-main { order: -1; flex: 0 0 auto; width: 100%; text-align: center; }
+.question.has-flight .flight-box { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: center; }
+.flight-svg { width: auto; height: auto; max-width: 100%; max-height: 100%; border: 4px solid var(--gold); border-radius: var(--radius); background: #0a1f16; overflow: hidden; }
 .fl-sea { fill: #0b2a3a; }
 .fl-land { fill: #2f5a45; }
 .fl-coast { fill: none; stroke: rgba(216, 184, 106, .55); stroke-width: .7; }

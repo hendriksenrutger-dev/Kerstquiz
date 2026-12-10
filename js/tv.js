@@ -2325,9 +2325,12 @@ async function renderReveal() {
       order.length ? order.join(' · ') : 'niemand had het goed')];
   }
   const mediaLink = r.key?.answer_media_url || null;  // alleen het nummer dat bij het antwoord is ingevuld
-  // Vlucht over de kaart (antwoorden zijn plaatsen): in plaats van de foto; bij een fout gewoon zonder kaart
+  // Vlucht over de kaart (antwoorden zijn plaatsen): alleen de kaart, zonder de antwoorden ernaast;
+  // bij een fout gewoon de antwoorden zonder kaart
   const flight = r.key?.answer_reveal_effect === 'vlucht' && q.kind === 'meerkeuze' && !vpath ? safeFx(() => flightMap(q.options), null) : null;
-  const view = h('div', { class: `question reveal reveal-${q.kind} ${photo || vpath || flight ? 'has-photo' : q.kind === 'open' ? 'reveal-center' : ''} ${flight ? 'has-flight' : ''} ${photoOnly ? 'photo-only' : ''}` },
+  if (flight && Array.isArray(body)) body[0] = null;
+  else if (flight) body = null;
+  const view = h('div', { class: `question reveal reveal-${q.kind} ${flight ? 'has-flight' : photo || vpath ? 'has-photo' : q.kind === 'open' ? 'reveal-center' : ''} ${photoOnly ? 'photo-only' : ''}` },
     h('header', { class: 'q-head' },
       h('div', { class: 'q-meta' },
         h('span', { class: 'muted q-count' }, `Antwoord ${i + 1} van ${state.questions.length}`),
