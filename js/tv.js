@@ -4,13 +4,13 @@ import {
   fetchQuestions, fetchGame, errorText, liveSync, syncRealtimeAuth, qrSvg, joinUrl, loginForm,
   keepScreenOn, fullscreenButton, spotifyPlayer, hiddenSpotifyPlayer, loopingSpotifyPlayer, APP_VERSION,
   brandTitle, ornament, deckPlayer, inScarePhase, serverNow, SCARE_SECONDS,
-} from './common.js?v=139';
-import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=139';
-import { scheduleScare, prepareScareAudio } from './schrik.js?v=139';
-import { flightMap } from './vlucht.js?v=139';
+} from './common.js?v=140';
+import { testPlayers, stopTestMode, answerAsTestPlayers } from './proef.js?v=140';
+import { scheduleScare, prepareScareAudio } from './schrik.js?v=140';
+import { flightMap } from './vlucht.js?v=140';
 import {
   judgeOpen, estimateWinners, choiceWinners, formatNumber, scoreboard, treeRanking, interimTop, finalRanking, fastestWinners,
-} from './scoring.js?v=139';
+} from './scoring.js?v=140';
 
 const TV_GAME_KEY = 'kerstquiz_tv_game';
 const SIGNED_URL_SECONDS = 3 * 60 * 60; // ongeveer 3 uur
@@ -1671,7 +1671,7 @@ function boomSound() {
 /** Filmpje van de eerste vraag dat al tijdens de overgang speelt. */
 let earlyVideo = null;
 
-const SANTA_IMG = 'assets/kerstman-flits.jpg?v=139';
+const SANTA_IMG = 'assets/kerstman-flits.jpg?v=140';
 /** Zo lang blijft de kerstman extra in beeld voordat de eerste vraag eronder klaarstaat. */
 const SANTA_HOLD = 1300;
 
@@ -2327,7 +2327,11 @@ async function renderReveal() {
   const mediaLink = r.key?.answer_media_url || null;  // alleen het nummer dat bij het antwoord is ingevuld
   // Vlucht over de kaart (antwoorden zijn plaatsen): alleen de kaart, zonder de antwoorden ernaast;
   // bij een fout gewoon de antwoorden zonder kaart
-  const flight = r.key?.answer_reveal_effect === 'vlucht' && q.kind === 'meerkeuze' && !vpath ? safeFx(() => flightMap(q.options), null) : null;
+  // Staan bij het antwoord plaatsen (flight_places, net zoveel als antwoorden), dan zijn de antwoorden namen:
+  // de tv vliegt langs die plaatsen en toont bij aankomst de naam van het goede antwoord groot.
+  const places = Array.isArray(r.key?.flight_places) && r.key.flight_places.length === q.options?.length ? r.key.flight_places : null;
+  const who = places && r.key.correct_option != null ? { name: q.options[r.key.correct_option], idx: r.key.correct_option } : null;
+  const flight = r.key?.answer_reveal_effect === 'vlucht' && q.kind === 'meerkeuze' && !vpath ? safeFx(() => flightMap(places || q.options, who), null) : null;
   if (flight && Array.isArray(body)) body[0] = null;
   else if (flight) body = null;
   const view = h('div', { class: `question reveal reveal-${q.kind} ${flight ? 'has-flight' : photo || vpath ? 'has-photo' : q.kind === 'open' ? 'reveal-center' : ''} ${photoOnly ? 'photo-only' : ''}` },

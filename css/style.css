@@ -1594,6 +1594,13 @@ body:has(.kb-page) { background: #f3f4f7; }
 .question.has-flight .q-body { flex-direction: column; align-items: center; gap: 1.2cqh; }
 .question.has-flight .q-main { order: -1; flex: 0 0 auto; width: 100%; text-align: center; }
 .question.has-flight .flight-box { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: center; }
+.question.has-flight .flight-box { position: relative; }
+.fl-who { position: absolute; left: 50%; bottom: 11%; transform: translate(-50%, 20px) scale(.8); opacity: 0;
+  display: flex; flex-direction: column; align-items: center; padding: .25em 1.1em .35em; border-radius: 22px;
+  background: rgba(5, 20, 14, .82); border: 3px solid var(--gold); box-shadow: 0 10px 40px rgba(0, 0, 0, .5); pointer-events: none; }
+.fl-who.on { opacity: 1; transform: translate(-50%, 0) scale(1); transition: opacity .5s ease, transform .7s cubic-bezier(.2, 1.6, .4, 1); }
+.fl-who-name { font-family: var(--serif); font-size: max(64px, 6cqw); line-height: 1.05; color: #f1c75b; font-weight: 700; }
+.fl-who-where { font-size: max(24px, 1.8cqw); color: #fff; font-weight: 600; }
 .flight-svg { width: auto; height: auto; max-width: 100%; max-height: 100%; border: 4px solid var(--gold); border-radius: var(--radius); background: #0a1f16; overflow: hidden; }
 .fl-sea { fill: #0b2a3a; }
 .fl-land { fill: #2f5a45; }
